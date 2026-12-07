@@ -16,7 +16,7 @@ get separate brains. See spec sections 28.1-28.9.
 ## Build and test (needs JDK 25)
 There is no Gradle wrapper yet: install Gradle once and run `gradle wrapper`, or just use `gradle`.
     gradle check            # builds and runs the acceptance tests
-    gradle acceptanceTests  # tests only
+    gradle acceptanceTests executorTests  # tests only
     gradle runServer        # dev server
 
 GitHub Actions (`.github/workflows/build.yml`) builds every push and publishes the log to the `ci-logs` branch.
@@ -31,6 +31,17 @@ elytra_backstab, detap, alien_launch, b_hop, elytra_preservation, pearl_catch, d
 pearl_grapple, pearl_chase, wind_charge_cancel, lunge_swap, air_repot, totem_reequip (plus plain
 mace_smash and wind_charge_launch). Sourced constants live in `MaceRules` (conflicts between videos noted
 there; the mace cooldown figure is disputed). Utility/risk numbers are still estimates.
+
+## Executor layer (v0.3)
+`dev.combatai.exec` turns a chosen technique into per-tick `ControlFrame`s (look target, keys, slot select,
+attack, use, offhand swap, chest swap). `BotController` picks the best-ranked technique that has an executor,
+runs it, and reports the result back to the brain so skills improve. ABORTED (preconditions/pre-empted)
+teaches nothing; FAILED (attempted and missed) does.
+
+Executable so far: stun_slam, density_swap_smash, breach_swap, mace_smash, wind_charge_launch,
+elytra_dive_bomb, totem_reequip, strafe_circle, track_target. All other techniques are decided by the
+brain but skipped by the controller until they get executors. Not yet written: the Fabric layer that applies
+frames to a real bot entity.
 
 ## Known gaps
 - Fabric adapter and build files are unverified against 26.3; version numbers are in `gradle.properties`.

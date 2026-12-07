@@ -1,0 +1,77 @@
+package dev.combatai.exec;
+
+import dev.combatai.core.CombatContext;
+import dev.combatai.core.Decision;
+import dev.combatai.core.Outcome;
+import dev.combatai.core.UniversalCombatBrain;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Glue between the shared brain and the executors. Each tick: pick the best-ranked technique that
+ * has an executor, run it, and when it finishes report the outcome so the brain learns.
+ * Techniques that abort at the start are blocked briefly so the bot does not retry them every tick.
+ */
+public final class BotController {
+    static final long ABORT_BLOCK_TICKS = 40;
+
+    private final UniversalCombatBrain brain;
+    private final Hotbar hotbar;
+    private TechniqueExecutor active;
+    private final Map<String, Long> blockedUntil = new HashMap<>();
+    private List<String> skippedNoExecutor = List.of();
+
+    public BotController(UniversalCombatBrain brain, Hotbar hotbar) {
+        this.brain = brain;
+        this.hotbar = hotbar;
+    }
+
+    public String activeTechnique() { return active == null ? null : active.techniqueId(); }
+    public List<String> skippedNoExecutor() { return skippedNoExecutor; }
+
+    public ControlFrame tick(CombatContext ctx, Observation obs) {
+        // Reflex pre-emption: a lost offhand totem interrupts whatever is running.
+        if (active != null && !active.techniqueId().equals("totem_reequip")
+                && brain.decide(ctx).chosen().id.equals("totem_reequip")
+                && Executors.create("totem_reequip", hotbar).isPresent()) {
+            active = null; // aborted by pre-emption: no learning
+        }
+        if (active == null) startNext(ctx);
+
+        ControlFrame frame = active.next(ctx, obs);
+        if (active.status() != TechniqueExecutor.Status.RUNNING) finish(ctx);
+        return frame;
+    }
+
+    private void startNext(CombatContext ctx) {
+        Decision d = brain.decide(ctx);
+        List<String> skipped = new ArrayList<>();
+        for (Decision.Scored sc : d.ranked()) {
+            String id = sc.technique().id;
+            if (blockedUntil.getOrDefault(id, 0L) > ctx.tick) continue;
+            Optional<TechniqueExecutor> ex = Executors.create(id, hotbar);
+            if (ex.isPresent()) { active = ex.get(); skippedNoExecutor = skipped; return; }
+            skipped.add(id);
+        }
+        skippedNoExecutor = skipped;
+        active = Executors.create("track_target", hotbar).orElseThrow();
+    }
+
+    private void finish(CombatContext ctx) {
+        TechniqueExecutor done = active;
+        active = null;
+        switch (done.status()) {
+            case SUCCEEDED, FAILED -> {
+                if (done.reportsOutcome())
+                    brain.report(new Outcome(done.techniqueId(), done.status() == TechniqueExecutor.Status.SUCCEEDED,
+                            ctx.opponentId, ctx.tick, Map.of()));
+            }
+            case ABORTED -> blockedUntil.put(done.techniqueId(), ctx.tick + ABORT_BLOCK_TICKS);
+            default -> { }
+        }
+    }
+}

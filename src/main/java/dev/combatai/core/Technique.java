@@ -28,7 +28,7 @@ public final class Technique {
     public final Set<Discipline> affinity;
     public final Set<Tendency> exploits;
     /** Survival moves get stronger as health drops; reflex moves are simple enough that low training barely matters. */
-    public final boolean survival, reflex;
+    public final boolean survival, reflex, urgent;
     private final List<Requirement> requirements;
     private final ToDoubleFunction<CombatContext> relevance;
 
@@ -42,6 +42,7 @@ public final class Technique {
         this.exploits = b.exploits;
         this.survival = b.survival;
         this.reflex = b.reflex;
+        this.urgent = b.urgent;
         this.requirements = List.copyOf(b.requirements);
         this.relevance = b.relevance;
     }
@@ -70,7 +71,7 @@ public final class Technique {
         private final Set<Tendency> exploits = EnumSet.noneOf(Tendency.class);
         private final List<Requirement> requirements = new ArrayList<>();
         private ToDoubleFunction<CombatContext> relevance = c -> 1.0;
-        private boolean survival, reflex;
+        private boolean survival, reflex, urgent;
 
         private Builder(String id, Scope scope) { this.id = id; this.scope = scope; }
 
@@ -86,6 +87,8 @@ public final class Technique {
         public Builder relevance(ToDoubleFunction<CombatContext> f) { relevance = f; return this; }
         public Builder survival() { survival = true; return this; }
         public Builder reflex() { reflex = true; return this; }
+        /** Outranks ordinary attacks: being one hit from death without it (e.g. no offhand totem). */
+        public Builder urgent() { urgent = true; return this; }
         public Technique build() { return new Technique(this); }
     }
 }

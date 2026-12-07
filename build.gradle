@@ -36,7 +36,12 @@ tasks.register('acceptanceTests', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.combatai.core.AcceptanceTests'
 }
-tasks.named('check') { dependsOn 'acceptanceTests' }
+tasks.register('executorTests', JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.combatai.exec.ExecutorTests'
+}
+tasks.named('check') { dependsOn 'acceptanceTests', 'executorTests' }
 
 // Our tests run via the acceptanceTests task, not Gradle's JUnit task.
 tasks.named('test') { failOnNoDiscoveredTests = false }

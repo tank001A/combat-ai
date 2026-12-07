@@ -287,7 +287,7 @@ public final class Techniques {
                 .requires("in the air (never re-pot on the ground)", c -> c.in(Env.AIRBORNE) || c.in(Env.GLIDING))
                 .requires("opponent at least 8 blocks away", c -> c.distance >= 8.0).build());
         l.add(Technique.builder("totem_reequip", EQUIPMENT)
-                .survival().reflex()
+                .survival().reflex().urgent()
                 .skills(Skill.EQUIPMENT_MANAGEMENT, Skill.REACTION)
                 .utility(1.00).risk(0.0)
                 .requires("spare totem in inventory", c -> c.has(Item.TOTEM))

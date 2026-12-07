@@ -1,0 +1,207 @@
+package dev.combatai.exec;
+
+import dev.combatai.core.CombatContext;
+import dev.combatai.core.Discipline;
+import dev.combatai.core.Env;
+import dev.combatai.core.Equip;
+import dev.combatai.core.Item;
+import dev.combatai.core.Skill;
+import dev.combatai.core.Trainer;
+import dev.combatai.core.UniversalCombatBrain;
+import dev.combatai.core.Weapon;
+import dev.combatai.exec.TechniqueExecutor.Status;
+
+/** Frame-by-frame tests of the executors and of the controller that links them to the brain. */
+public final class ExecutorTests {
+    private static int passed, failed;
+
+    private static void check(String name, boolean ok, String detail) {
+        if (ok) passed++; else failed++;
+        System.out.printf("%s  %s%s%n", ok ? "PASS" : "FAIL", name, detail.isEmpty() ? "" : "  [" + detail + "]");
+    }
+
+    // Hotbar: 0 sword, 1 breach mace, 2 density mace, 3 axe, 4 wind charge, 5 pearl, 6 totem, 7 gapple
+    private static Hotbar hotbar() {
+        return new Hotbar().put(SlotRole.SWORD, 0).put(SlotRole.BREACH_MACE, 1).put(SlotRole.DENSITY_MACE, 2)
+                .put(SlotRole.AXE, 3).put(SlotRole.WIND_CHARGE, 4).put(SlotRole.PEARL, 5).put(SlotRole.TOTEM, 6)
+                .put(SlotRole.GOLDEN_APPLE, 7);
+    }
+
+    private static CombatContext.Builder air() {
+        return CombatContext.builder(Discipline.MACE).weapon(Weapon.MACE).available(Weapon.SWORD, Weapon.AXE)
+                .equip(Equip.BREACH_MACE, Equip.DENSITY_MACE, Equip.TOTEM_OFFHAND).env(Env.AIRBORNE)
+                .fallDistance(5).heightAdvantage(6).distance(2.8).opponent("o");
+    }
+
+    private static CombatContext.Builder ground() {
+        return CombatContext.builder(Discipline.MACE).weapon(Weapon.SWORD).available(Weapon.MACE)
+                .equip(Equip.BREACH_MACE, Equip.DENSITY_MACE, Equip.TOTEM_OFFHAND).env(Env.ON_GROUND).distance(2.5).opponent("o");
+    }
+
+    private static TechniqueExecutor make(String id, Hotbar hb) { return Executors.create(id, hb).orElseThrow(); }
+
+    public static void main(String[] args) {
+        // ---- stun slam
+        {
+            TechniqueExecutor ex = make("stun_slam", hotbar());
+            CombatContext far = air().opponentShielding(true).distance(6).build();
+            CombatContext near = air().opponentShielding(true).build();
+            ControlFrame f0 = ex.next(far, Observation.at(1));
+            ControlFrame f1 = ex.next(near, Observation.at(1));
+            ControlFrame f2 = ex.next(near, Observation.at(3).hit(true).shieldDisabled(true));
+            ControlFrame f3 = ex.next(near, Observation.at(1).hit(true));
+            check("E1a Stun slam waits out of reach, aiming at the head", !f0.attack() && f0.look() == LookTarget.OPPONENT_HEAD, "");
+            check("E1b Tick 1: axe selected and attack in the SAME frame", f1.selectSlot() == 3 && f1.attack(), "");
+            check("E1c Tick 2: mace selected and attack on the very next frame (breach mace for a 5-block fall)",
+                    f2.selectSlot() == 1 && f2.attack(), "slot " + f2.selectSlot());
+            check("E1d Stun slam succeeds when the mace hit lands", ex.status() == Status.SUCCEEDED, ex.status() + "");
+            TechniqueExecutor miss = make("stun_slam", hotbar());
+            miss.next(near = air().opponentShielding(true).build(), Observation.at(1));
+            ControlFrame m = miss.next(near, Observation.at(3).hit(false));
+            check("E2 Axe miss -> FAILED and no mace attack is sent", miss.status() == Status.FAILED && !m.attack(), miss.detail());
+            TechniqueExecutor bad = make("stun_slam", new Hotbar().put(SlotRole.AXE, 0).put(SlotRole.BREACH_MACE, 1));
+            ControlFrame b = bad.next(near, Observation.at(1));
+            check("E3 Wrong hotbar order is refused (tick lockout)", bad.status() == Status.ABORTED && !b.attack()
+                    && bad.detail().contains("tick lockout"), bad.detail());
+            TechniqueExecutor noShield = make("stun_slam", hotbar());
+            noShield.next(air().opponentShielding(false).build(), Observation.at(1));
+            check("E4 No shield -> nothing to stun, ABORTED", noShield.status() == Status.ABORTED, "");
+            TechniqueExecutor high = make("stun_slam", hotbar());
+            high.next(air().opponentShielding(true).fallDistance(9).build(), Observation.at(1));
+            ControlFrame hf = high.next(air().opponentShielding(true).fallDistance(9).build(), Observation.at(3).hit(true).shieldDisabled(true));
+            check("E4b A tall fall uses the density mace", hf.selectSlot() == 2, "slot " + hf.selectSlot());
+        }
+
+        // ---- attribute swaps
+        {
+            TechniqueExecutor ex = make("density_swap_smash", hotbar());
+            ControlFrame f0 = ex.next(air().build(), Observation.at(1));
+            check("E5a Density swap first selects the sword to charge its cooldown", f0.selectSlot() == 0 && !f0.attack(), "");
+            ControlFrame wait = ex.next(air().build(), Observation.at(0).ready(false));
+            check("E5b It waits while the sword cooldown is not ready", !wait.attack() && wait.selectSlot() == -1, "");
+            ControlFrame go = ex.next(air().build(), Observation.at(0).ready(true));
+            check("E5c Swap hit: density mace selected and attack in ONE frame", go.selectSlot() == 2 && go.attack(), "");
+            ControlFrame back = ex.next(air().build(), Observation.at(2).hit(true));
+            check("E5d Then it swaps back to the sword and reports success", back.selectSlot() == 0 && ex.status() == Status.SUCCEEDED, ex.status() + "");
+
+            TechniqueExecutor br = make("breach_swap", hotbar());
+            ControlFrame bgo = br.next(ground().build(), Observation.at(0));
+            check("E6a Breach swap on the ground: breach mace + attack in one frame", bgo.selectSlot() == 1 && bgo.attack(), "");
+            TechniqueExecutor brAir = make("breach_swap", hotbar());
+            brAir.next(air().build(), Observation.at(0));
+            check("E6b Breach swap refuses to run in the air", brAir.status() == Status.ABORTED, "");
+            TechniqueExecutor sh = make("density_swap_smash", hotbar());
+            sh.next(air().opponentShielding(true).build(), Observation.at(0));
+            check("E6c Swap smash refuses a shielding opponent", sh.status() == Status.ABORTED, "");
+        }
+
+        // ---- plain smash
+        {
+            TechniqueExecutor ex = make("mace_smash", hotbar());
+            ControlFrame early = ex.next(air().fallDistance(0.5).build(), Observation.at(1));
+            check("E7a Plain slam does not swing before 1.5 blocks of fall", !early.attack(), "");
+            ControlFrame hit = ex.next(air().build(), Observation.at(1));
+            check("E7b Plain slam swings once in reach and falling", hit.attack(), "");
+            ex.next(air().build(), Observation.at(1).hit(true));
+            check("E7c Plain slam success is reported", ex.status() == Status.SUCCEEDED, "");
+        }
+
+        // ---- dive bomb
+        {
+            CombatContext.Builder glide = CombatContext.builder(Discipline.MACE).weapon(Weapon.MACE).equip(Equip.ELYTRA, Equip.BREACH_MACE, Equip.DENSITY_MACE)
+                    .env(Env.GLIDING, Env.AIRBORNE).fallDistance(3).heightAdvantage(8).opponent("o");
+            TechniqueExecutor ex = make("elytra_dive_bomb", hotbar());
+            ControlFrame far = ex.next(glide.distance(20).build(), Observation.at(1));
+            ControlFrame arm = ex.next(glide.distance(5.5).build(), Observation.at(1));
+            ControlFrame hit = ex.next(glide.distance(2.9).build(), Observation.at(1));
+            check("E8a Far away: steer at the feet, no chest change", far.look() == LookTarget.OPPONENT_FEET && far.chest() == ChestAction.NONE, "");
+            check("E8b On approach: take the elytra off and select the mace, no attack yet",
+                    arm.chest() == ChestAction.EQUIP_CHESTPLATE && arm.selectSlot() >= 1 && !arm.attack(), "");
+            check("E8c In reach: attack", hit.attack(), "");
+            TechniqueExecutor ab = make("elytra_dive_bomb", hotbar());
+            ab.next(glide.distance(20).build(), Observation.at(1));
+            ab.next(glide.distance(10).opponentShielding(true).build(), Observation.at(1));
+            check("E8d If the opponent raises a shield mid-dive, it aborts (backstab instead)", ab.status() == Status.ABORTED, "");
+        }
+
+        // ---- totem + wind charge
+        {
+            TechniqueExecutor ex = make("totem_reequip", hotbar());
+            CombatContext noTotem = ground().item(Item.TOTEM, 2).build();
+            CombatContext withTotem = CombatContext.builder(Discipline.MACE).weapon(Weapon.SWORD).equip(Equip.TOTEM_OFFHAND).item(Item.TOTEM, 1).env(Env.ON_GROUND).build();
+            // ground() already has TOTEM_OFFHAND, so build one without it
+            CombatContext lost = CombatContext.builder(Discipline.MACE).weapon(Weapon.SWORD).item(Item.TOTEM, 2).env(Env.ON_GROUND).build();
+            ControlFrame a = ex.next(lost, Observation.at(5));
+            ControlFrame b = ex.next(lost, Observation.at(6));
+            ControlFrame c = ex.next(lost, Observation.at(6));
+            ex.next(withTotem, Observation.at(5));
+            check("E9 Totem swap: select totem slot, swap offhand, restore the previous slot",
+                    a.selectSlot() == 6 && b.swapOffhand() && c.selectSlot() == 5 && ex.status() == Status.SUCCEEDED, ex.status() + "");
+
+            CombatContext g = CombatContext.builder(Discipline.MACE).weapon(Weapon.MACE).item(Item.WIND_CHARGE, 3).env(Env.ON_GROUND).build();
+            CombatContext up = CombatContext.builder(Discipline.MACE).weapon(Weapon.MACE).item(Item.WIND_CHARGE, 2).env(Env.AIRBORNE).build();
+            TechniqueExecutor wc = make("wind_charge_launch", hotbar());
+            ControlFrame w0 = wc.next(g, Observation.at(1));
+            ControlFrame w1 = wc.next(g, Observation.at(4));
+            ControlFrame w2 = wc.next(up, Observation.at(4));
+            wc.next(up, Observation.at(1));
+            check("E10 Wind charge launch: select + look down, then use + jump together, then back to the mace",
+                    w0.selectSlot() == 4 && w0.look() == LookTarget.STRAIGHT_DOWN && !w0.use()
+                            && w1.use() && w1.jump() && w2.selectSlot() >= 1 && wc.status() == Status.SUCCEEDED, wc.status() + "");
+        }
+
+        // ---- controller + learning
+        {
+            UniversalCombatBrain brain = new UniversalCombatBrain();
+            double before = brain.proficiency().mastery(Skill.ATTRIBUTE_SWAP);
+            BotController bc = new BotController(brain, hotbar());
+            CombatContext far = air().opponentShielding(true).distance(4.5).tick(1).build();
+            bc.tick(far, Observation.at(1));
+            check("E11a Controller picks stun slam against a shielding opponent while falling", "stun_slam".equals(bc.activeTechnique()), bc.activeTechnique());
+            CombatContext near = air().opponentShielding(true).tick(2).build();
+            bc.tick(near, Observation.at(1));
+            bc.tick(air().opponentShielding(true).tick(3).build(), Observation.at(3).hit(true).shieldDisabled(true));
+            bc.tick(air().opponentShielding(true).tick(4).build(), Observation.at(1).hit(true));
+            check("E11b A finished stun slam is reported back to the brain (skills improve)",
+                    brain.proficiency().mastery(Skill.ATTRIBUTE_SWAP) > before && bc.activeTechnique() == null,
+                    "attribute swap " + before + " -> " + brain.proficiency().mastery(Skill.ATTRIBUTE_SWAP));
+
+            UniversalCombatBrain b2 = new UniversalCombatBrain();
+            double sBefore = b2.proficiency().mastery(Skill.AXE);
+            BotController c2 = new BotController(b2, hotbar());
+            c2.tick(air().opponentShielding(true).distance(4.5).tick(1).build(), Observation.at(1));
+            c2.tick(air().opponentShielding(true).tick(2).build(), Observation.at(1));
+            c2.tick(air().opponentShielding(true).tick(3).build(), Observation.at(3).hit(false));
+            check("E11c A missed axe hit counts as a failure and still teaches",
+                    b2.proficiency().mastery(Skill.AXE) > sBefore, "axe " + sBefore + " -> " + b2.proficiency().mastery(Skill.AXE));
+
+            BotController c3 = new BotController(Trainer.train(Discipline.MACE, 800, 1), hotbar());
+            CombatContext glideShield = CombatContext.builder(Discipline.MACE).weapon(Weapon.MACE).equip(Equip.ELYTRA, Equip.BREACH_MACE, Equip.DENSITY_MACE, Equip.TOTEM_OFFHAND)
+                    .env(Env.GLIDING, Env.AIRBORNE).fallDistance(3).heightAdvantage(8).distance(10).opponentShielding(true).opponent("o").tick(1).build();
+            c3.tick(glideShield, Observation.at(1));
+            check("E12 Techniques without an executor are skipped, next-best executable one runs",
+                    c3.skippedNoExecutor().contains("elytra_backstab") && !"elytra_backstab".equals(c3.activeTechnique()),
+                    "skipped " + c3.skippedNoExecutor() + " running " + c3.activeTechnique());
+
+            BotController c4 = new BotController(Trainer.train(Discipline.MACE, 800, 1), hotbar());
+            c4.tick(air().tick(1).build(), Observation.at(1));
+            String first = c4.activeTechnique();
+            CombatContext lostTotem = CombatContext.builder(Discipline.MACE).weapon(Weapon.MACE).available(Weapon.SWORD).equip(Equip.BREACH_MACE, Equip.DENSITY_MACE)
+                    .item(Item.TOTEM, 2).env(Env.AIRBORNE).fallDistance(5).heightAdvantage(6).distance(2.8).opponent("o").tick(2).build();
+            c4.tick(lostTotem, Observation.at(1));
+            check("E13 Losing the offhand totem pre-empts whatever is running", "totem_reequip".equals(c4.activeTechnique()),
+                    first + " -> " + c4.activeTechnique());
+
+            BotController c5 = new BotController(Trainer.train(Discipline.MACE, 800, 1), new Hotbar().put(SlotRole.AXE, 0).put(SlotRole.BREACH_MACE, 1).put(SlotRole.SWORD, 2));
+            CombatContext sh = air().opponentShielding(true).tick(1).build();
+            c5.tick(sh, Observation.at(1));
+            String a1 = c5.activeTechnique();
+            c5.tick(air().opponentShielding(true).tick(2).build(), Observation.at(1));
+            check("E14 An aborted technique is blocked for a while, not retried every tick",
+                    !"stun_slam".equals(c5.activeTechnique()), "first " + a1 + " then " + c5.activeTechnique());
+        }
+
+        System.out.printf("%n%d passed, %d failed%n", passed, failed);
+        if (failed > 0) System.exit(1);
+    }
+}

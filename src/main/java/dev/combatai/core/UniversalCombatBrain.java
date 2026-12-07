@@ -72,7 +72,7 @@ public final class UniversalCombatBrain {
         double affinity = t.affinity.contains(ctx.discipline) ? 1.15 : 1.0; // soft bonus, never a restriction
         double skillFactor = 0.4 + 0.6 * (t.reflex ? Math.max(prof, 0.6) : prof);
         double survival = t.survival ? 1.0 + 3.0 * Math.max(0.0, 0.5 - ctx.health) : 1.0;
-        double benefit = t.utility * t.relevance(ctx) * skillFactor * learned * (1.0 + 0.6 * tendency) * affinity * survival;
+        double benefit = t.utility * t.relevance(ctx) * skillFactor * learned * (1.0 + 0.6 * tendency) * affinity * survival * (t.urgent ? 2.5 : 1.0);
         double penalty = 0.35 * t.risk * (1.0 - 0.5 * prof);
         return benefit - penalty;
     }
