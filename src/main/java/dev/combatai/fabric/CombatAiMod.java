@@ -1,34 +1,72 @@
 package dev.combatai.fabric;
 
-import dev.combatai.core.UniversalCombatBrain;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.combatai.core.Discipline;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.List;
+import java.util.Locale;
 
 /**
- * Mod entrypoint. Holds exactly ONE {@link UniversalCombatBrain} per bot entity, regardless of
- * which discipline the bot is currently fighting in.
- *
- * NOT YET WIRED: spawning bot players and turning Decisions into input (movement, attacks, item
- * use) is the version-sensitive integration step and still needs doing once the build resolves.
+ * Entrypoint. Commands (ops only):
+ *   /combatai attach <player> <discipline>   drive an existing player entity (e.g. a Carpet fake player)
+ *   /combatai detach <player>
+ *   /combatai status
+ * Spawn the bot first, e.g. with Carpet: /player Bot1 spawn
  */
 public final class CombatAiMod implements ModInitializer {
     public static final String MOD_ID = "combat_ai";
     private static final Logger LOG = LoggerFactory.getLogger(MOD_ID);
-    private static final Map<UUID, UniversalCombatBrain> BRAINS = new ConcurrentHashMap<>();
+    private static final BotManager BOTS = new BotManager();
 
     @Override
     public void onInitialize() {
+        ServerTickEvents.END_SERVER_TICK.register(BOTS::tick);
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
         LOG.info("Universal Combat AI loaded: one shared brain per bot, eight disciplines contribute knowledge.");
     }
 
-    public static UniversalCombatBrain brainFor(UUID bot) {
-        return BRAINS.computeIfAbsent(bot, id -> new UniversalCombatBrain());
+    private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("combatai")
+                .requires(src -> src.hasPermission(2))
+                .then(Commands.literal("attach")
+                        .then(Commands.argument("player", StringArgumentType.word())
+                                .then(Commands.argument("discipline", StringArgumentType.word())
+                                        .executes(c -> {
+                                            String name = StringArgumentType.getString(c, "player");
+                                            String disc = StringArgumentType.getString(c, "discipline").toUpperCase(Locale.ROOT);
+                                            Discipline d;
+                                            try { d = Discipline.valueOf(disc); }
+                                            catch (IllegalArgumentException e) {
+                                                c.getSource().sendFailure(Component.literal("Unknown discipline " + disc
+                                                        + ". Options: " + List.of(Discipline.values())));
+                                                return 0;
+                                            }
+                                            BOTS.attach(name, d);
+                                            c.getSource().sendSuccess(() -> Component.literal("Attached " + name + " as " + d), false);
+                                            return 1;
+                                        }))))
+                .then(Commands.literal("detach")
+                        .then(Commands.argument("player", StringArgumentType.word())
+                                .executes(c -> {
+                                    String name = StringArgumentType.getString(c, "player");
+                                    boolean ok = BOTS.detach(name);
+                                    c.getSource().sendSuccess(() -> Component.literal(ok ? "Detached " + name : name + " was not attached"), false);
+                                    return ok ? 1 : 0;
+                                })))
+                .then(Commands.literal("status")
+                        .executes(c -> {
+                            List<String> lines = BOTS.describe();
+                            c.getSource().sendSuccess(() -> Component.literal(lines.isEmpty() ? "No bots attached" : String.join("\n", lines)), false);
+                            return 1;
+                        })));
     }
-
-    public static void forget(UUID bot) { BRAINS.remove(bot); }
 }

@@ -20,7 +20,7 @@ public final class BotController {
     static final long ABORT_BLOCK_TICKS = 40;
 
     private final UniversalCombatBrain brain;
-    private final Hotbar hotbar;
+    private Hotbar hotbar;
     private TechniqueExecutor active;
     private final Map<String, Long> blockedUntil = new HashMap<>();
     private List<String> skippedNoExecutor = List.of();
@@ -29,6 +29,9 @@ public final class BotController {
         this.brain = brain;
         this.hotbar = hotbar;
     }
+
+    /** The hotbar is rescanned from the live inventory every few ticks. */
+    public void setHotbar(Hotbar hotbar) { this.hotbar = hotbar; }
 
     public String activeTechnique() { return active == null ? null : active.techniqueId(); }
     public List<String> skippedNoExecutor() { return skippedNoExecutor; }

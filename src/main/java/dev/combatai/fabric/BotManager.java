@@ -1,0 +1,99 @@
+package dev.combatai.fabric;
+
+import dev.combatai.core.CombatContext;
+import dev.combatai.core.Discipline;
+import dev.combatai.core.UniversalCombatBrain;
+import dev.combatai.exec.BotController;
+import dev.combatai.exec.ControlFrame;
+import dev.combatai.exec.Hotbar;
+import dev.combatai.exec.Observation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Owns the bots we drive. A "bot" is any online player entity attached by name (a Carpet fake player
+ * spawned with /player <name> spawn works). Each attached bot has exactly ONE brain, whatever
+ * discipline it is told it is fighting in.
+ */
+public final class BotManager {
+    private static final int RESCAN_TICKS = 10;
+    private static final double TARGET_RANGE = 64.0;
+
+    private static final class Attached {
+        final String name;
+        Discipline discipline;
+        final UniversalCombatBrain brain = new UniversalCombatBrain();
+        final BotController controller = new BotController(brain, new Hotbar());
+        InventoryScan scan;
+        boolean attackPending, wasBlocking;
+        double hpBefore;
+        Attached(String name, Discipline d) { this.name = name; this.discipline = d; }
+    }
+
+    private final Map<String, Attached> bots = new ConcurrentHashMap<>();
+
+    public void attach(String name, Discipline d) {
+        Attached existing = bots.get(name);
+        if (existing != null) existing.discipline = d; // same brain, new rules: knowledge is kept
+        else bots.put(name, new Attached(name, d));
+    }
+
+    public boolean detach(String name) { return bots.remove(name) != null; }
+
+    public List<String> describe() {
+        List<String> out = new ArrayList<>();
+        for (Attached a : bots.values())
+            out.add(a.name + " [" + a.discipline + "] doing " + a.controller.activeTechnique());
+        return out;
+    }
+
+    public void tick(MinecraftServer server) {
+        long now = server.getTickCount();
+        for (Attached a : bots.values()) {
+            ServerPlayer bot = server.getPlayerList().getPlayerByName(a.name);
+            if (bot == null || !bot.isAlive()) continue;
+            LivingEntity target = nearestTarget(server, bot);
+            if (target == null) continue;
+
+            if (a.scan == null || now % RESCAN_TICKS == 0) {
+                a.scan = InventoryScan.of(bot);
+                a.controller.setHotbar(a.scan.hotbar());
+            }
+
+            boolean hit = false, shieldOff = false;
+            if (a.attackPending) {
+                double hpNow = target.getHealth() + target.getAbsorptionAmount();
+                shieldOff = a.wasBlocking && !target.isBlocking();
+                hit = hpNow < a.hpBefore || shieldOff; // an axe hit that breaks a shield deals no health damage
+                a.attackPending = false;
+            }
+            Observation obs = new Observation(bot.getInventory().getSelectedSlot(),
+                    bot.getAttackStrengthScale(0.5F) >= 0.95F, hit, shieldOff);
+
+            CombatContext ctx = FabricContextAdapter.build(bot, target, a.discipline, now, a.scan);
+            ControlFrame frame = a.controller.tick(ctx, obs);
+
+            a.hpBefore = target.getHealth() + target.getAbsorptionAmount();
+            a.wasBlocking = target.isBlocking();
+            FrameApplier.apply(bot, target, frame);
+            if (frame.attack()) a.attackPending = true;
+        }
+    }
+
+    private LivingEntity nearestTarget(MinecraftServer server, ServerPlayer bot) {
+        ServerPlayer best = null;
+        double bestDist = TARGET_RANGE * TARGET_RANGE;
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (p == bot || p.isSpectator() || !p.isAlive() || bots.containsKey(p.getGameProfile().name())) continue;
+            double d = bot.distanceToSqr(p);
+            if (d < bestDist) { bestDist = d; best = p; }
+        }
+        return best;
+    }
+}
