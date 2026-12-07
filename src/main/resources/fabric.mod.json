@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "combat_ai",
+  "version": "${version}",
+  "name": "Universal Combat AI",
+  "description": "One shared combat brain for eight PvP disciplines, with transferable skills and opponent learning.",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.combatai.fabric.CombatAiMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
