@@ -37,3 +37,6 @@ tasks.register('acceptanceTests', JavaExec) {
     mainClass = 'dev.combatai.core.AcceptanceTests'
 }
 tasks.named('check') { dependsOn 'acceptanceTests' }
+
+// Our tests run via the acceptanceTests task, not Gradle's JUnit task.
+tasks.named('test') { failOnNoDiscoveredTests = false }
