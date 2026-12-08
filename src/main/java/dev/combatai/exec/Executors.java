@@ -31,6 +31,9 @@ public final class Executors {
             case "wind_charge_launch" -> new WindChargeLaunch(hb);
             case "elytra_dive_bomb" -> new DiveBomb(hb);
             case "totem_reequip" -> new TotemReequip(hb);
+            case "sprint_reset_hit" -> new SprintCombo(hb);
+            case "sword_crit_combo" -> new CritJump(hb);
+            case "axe_shield_break" -> new AxeShieldBreak(hb);
             case "strafe_circle" -> new StrafeCircle();
             case "track_target" -> new TrackTarget();
             default -> null;
@@ -253,6 +256,135 @@ public final class Executors {
                     detail = ctx.has(Equip.TOTEM_OFFHAND) ? "totem restored" : "offhand still empty";
                     return ControlFrame.IDLE;
                 }
+            }
+        }
+    }
+
+
+    // ------------------------------------------------------- basic melee (sword research)
+    /** Hit distance used by the melee executors (client reach is 3 blocks; 3-block hits are the goal). */
+    static final double MELEE_REACH = 3.0;
+    /** Attack only when the cooldown is high enough for a full sprint hit/crit (videos say 80-90%). */
+    static final int SPRINT_COMBO_MAX_HITS = 5;
+
+    /**
+     * Sprint-hit combo: sprint in, hit when the cooldown is ready, then release W (W-tap) or tap S when
+     * too close (S-tap) so the NEXT hit is a sprint hit again; strafe while waiting for the cooldown.
+     */
+    static final class SprintCombo extends Base {
+        private enum S { WAIT, SWUNG, RELEASE }
+        private final Hotbar hb;
+        private S s = S.WAIT;
+        private int hits, swings, waitTicks;
+        SprintCombo(Hotbar hb) { super("sprint_reset_hit"); this.hb = hb; }
+
+        @Override ControlFrame step(CombatContext ctx, Observation obs) {
+            if (ctx.opponentShielding) return abort("opponent is shielding: an axe disable comes first");
+            int sword = hb.slot(SlotRole.SWORD);
+            switch (s) {
+                case WAIT -> {
+                    if (sword >= 0 && obs.currentSlot() != sword)
+                        return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).select(sword).forward().sprint().build();
+                    if (ctx.distance > MELEE_REACH + 3.0) return abort("opponent too far for a combo");
+                    if (ctx.distance > MELEE_REACH) return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).forward().sprint().build();
+                    if (!obs.attackReady()) {
+                        waitTicks++;
+                        ControlFrame.Builder b = ControlFrame.builder().look(LookTarget.OPPONENT_BODY);
+                        if ((waitTicks / 6) % 2 == 0) b.left(); else b.right(); // strafe while the cooldown recharges
+                        return b.build();
+                    }
+                    s = S.SWUNG;
+                    swings++;
+                    return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).forward().sprint().attack().build();
+                }
+                case SWUNG -> {
+                    if (obs.lastAttackHit()) hits++;
+                    if (hits >= SPRINT_COMBO_MAX_HITS || swings >= SPRINT_COMBO_MAX_HITS + 3) {
+                        status = hits > 0 ? Status.SUCCEEDED : Status.FAILED;
+                        detail = hits + " hits in " + swings + " swings";
+                        return ControlFrame.IDLE;
+                    }
+                    s = S.RELEASE;
+                    ControlFrame.Builder b = ControlFrame.builder().look(LookTarget.OPPONENT_BODY); // W released
+                    if (ctx.distance < 2.5) b.back(); // S-tap when we are too close
+                    return b.build();
+                }
+                default -> { s = S.WAIT; waitTicks = 0; return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).build(); }
+            }
+        }
+    }
+
+    /**
+     * Crit: jump at the opponent, then release W/sprint and hit while FALLING with the cooldown ready.
+     * (A sprint hit would take priority over a crit, so the attack frame must not sprint.)
+     */
+    static final class CritJump extends Base {
+        private enum S { JUMP, AIR, SWUNG }
+        private final Hotbar hb;
+        private S s = S.JUMP;
+        private int airTicks;
+        CritJump(Hotbar hb) { super("sword_crit_combo"); this.hb = hb; }
+
+        @Override ControlFrame step(CombatContext ctx, Observation obs) {
+            if (ctx.opponentShielding) return abort("opponent is shielding");
+            int sword = hb.slot(SlotRole.SWORD);
+            switch (s) {
+                case JUMP -> {
+                    if (sword >= 0 && obs.currentSlot() != sword)
+                        return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).select(sword).build();
+                    if (!ctx.in(Env.ON_GROUND)) return abort("must start the jump from the ground");
+                    s = S.AIR;
+                    return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).jump().forward().build();
+                }
+                case AIR -> {
+                    airTicks++;
+                    if (ctx.in(Env.ON_GROUND) && airTicks > 3) return fail("landed without a crit");
+                    boolean falling = !ctx.in(Env.ON_GROUND) && ctx.fallDistance > 0.1;
+                    if (falling && obs.attackReady() && ctx.distance <= MELEE_REACH + 0.5) {
+                        s = S.SWUNG;
+                        return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).attack().build(); // no W, no sprint
+                    }
+                    ControlFrame.Builder b = ControlFrame.builder().look(LookTarget.OPPONENT_BODY);
+                    if (!falling && ctx.distance > MELEE_REACH) b.forward(); // drift in while rising, release before the hit
+                    return b.build();
+                }
+                default -> {
+                    status = obs.lastAttackHit() ? Status.SUCCEEDED : Status.FAILED;
+                    detail = obs.lastAttackHit() ? "crit landed" : "crit missed";
+                    return ControlFrame.IDLE;
+                }
+            }
+        }
+    }
+
+    /** Axe hit on a raised shield (disables it for 5 s), then back to the sword so its short cooldown is ready (cooldown trick). */
+    static final class AxeShieldBreak extends Base {
+        private enum S { WAIT, SWUNG, BACK }
+        private final Hotbar hb;
+        private S s = S.WAIT;
+        AxeShieldBreak(Hotbar hb) { super("axe_shield_break"); this.hb = hb; }
+
+        @Override ControlFrame step(CombatContext ctx, Observation obs) {
+            switch (s) {
+                case WAIT -> {
+                    if (!hb.has(SlotRole.AXE)) return abort("no axe on the hotbar");
+                    if (!ctx.opponentShielding) return abort("opponent is not shielding");
+                    int axe = hb.slot(SlotRole.AXE);
+                    if (obs.currentSlot() != axe) return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).select(axe).forward().sprint().build();
+                    if (ctx.distance > MELEE_REACH) return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).forward().sprint().build();
+                    if (!obs.attackReady()) return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).build();
+                    s = S.SWUNG;
+                    return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).forward().sprint().attack().build();
+                }
+                case SWUNG -> {
+                    boolean broke = obs.opponentShieldDisabled() || obs.lastAttackHit();
+                    status = broke ? Status.SUCCEEDED : Status.FAILED;
+                    detail = broke ? "shield disabled" : "axe missed";
+                    s = S.BACK;
+                    int sword = hb.slot(SlotRole.SWORD);
+                    return sword >= 0 ? ControlFrame.builder().look(LookTarget.OPPONENT_BODY).select(sword).build() : ControlFrame.IDLE;
+                }
+                default -> { return ControlFrame.IDLE; }
             }
         }
     }

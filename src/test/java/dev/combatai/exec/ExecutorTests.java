@@ -201,6 +201,63 @@ public final class ExecutorTests {
                     !"stun_slam".equals(c5.activeTechnique()), "first " + a1 + " then " + c5.activeTechnique());
         }
 
+        // ---- melee fundamentals (sword research)
+        {
+            CombatContext.Builder g = CombatContext.builder(Discipline.NETHERITE_POT).weapon(Weapon.SWORD).env(Env.ON_GROUND).opponent("o");
+            TechniqueExecutor sc = make("sprint_reset_hit", hotbar());
+            ControlFrame approach = sc.next(g.distance(6.0).build(), Observation.at(0));
+            check("E15a Combo approach: sprint toward the opponent, no attack yet", approach.forward() && approach.sprint() && !approach.attack(), "");
+            ControlFrame waiting = sc.next(g.distance(2.8).build(), Observation.at(0).ready(false));
+            check("E15b In reach but cooldown not ready: no attack, no forward (strafes instead)", !waiting.attack() && !waiting.forward() && (waiting.left() || waiting.right()), "");
+            ControlFrame hit = sc.next(g.distance(2.8).build(), Observation.at(0).ready(true));
+            check("E15c Cooldown ready: sprint hit (forward + sprint + attack)", hit.attack() && hit.forward() && hit.sprint(), "");
+            ControlFrame wtap = sc.next(g.distance(2.8).build(), Observation.at(0).hit(true));
+            check("E15d After the hit W is released (W-tap)", !wtap.forward() && !wtap.back(), "");
+            TechniqueExecutor close = make("sprint_reset_hit", hotbar());
+            close.next(g.distance(2.8).build(), Observation.at(0));
+            ControlFrame stap = close.next(g.distance(2.2).build(), Observation.at(0).hit(true));
+            check("E15e If too close after the hit, tap S (S-tap)", stap.back() && !stap.forward(), "");
+            TechniqueExecutor full = make("sprint_reset_hit", hotbar());
+            for (int i = 0; i < 6 && full.status() == Status.RUNNING; i++) {
+                full.next(g.distance(2.8).build(), Observation.at(0));              // swing
+                full.next(g.distance(2.8).build(), Observation.at(0).hit(true));   // hit counted, release
+                full.next(g.distance(2.8).build(), Observation.at(0));              // re-press
+            }
+            check("E15f A landed combo is reported SUCCEEDED", full.status() == Status.SUCCEEDED, full.status() + " " + full.detail());
+            TechniqueExecutor sh = make("sprint_reset_hit", hotbar());
+            sh.next(g.distance(2.8).opponentShielding(true).build(), Observation.at(0));
+            check("E15g Sprint hits into a raised shield are refused", sh.status() == Status.ABORTED, "");
+            g.opponentShielding(false);
+
+            TechniqueExecutor cr = make("sword_crit_combo", hotbar());
+            ControlFrame jump = cr.next(g.distance(3.5).build(), Observation.at(0));
+            check("E16a Crit starts with a jump from the ground", jump.jump(), "");
+            CombatContext rising = CombatContext.builder(Discipline.NETHERITE_POT).weapon(Weapon.SWORD).env(Env.AIRBORNE).fallDistance(0.0).distance(3.5).opponent("o").build();
+            ControlFrame rise = cr.next(rising, Observation.at(0));
+            check("E16b While rising it drifts in but does not attack", !rise.attack() && rise.forward(), "");
+            CombatContext falling = CombatContext.builder(Discipline.NETHERITE_POT).weapon(Weapon.SWORD).env(Env.AIRBORNE).fallDistance(0.6).distance(2.8).opponent("o").build();
+            ControlFrame notReady = cr.next(falling, Observation.at(0).ready(false));
+            ControlFrame crit = cr.next(falling, Observation.at(0).ready(true));
+            check("E16c It waits for the cooldown while falling, then attacks WITHOUT W or sprint (a sprint hit would beat the crit)",
+                    !notReady.attack() && crit.attack() && !crit.forward() && !crit.sprint(), "");
+            cr.next(falling, Observation.at(0).hit(true));
+            check("E16d Crit success is reported", cr.status() == Status.SUCCEEDED, cr.status() + "");
+            TechniqueExecutor crAir = make("sword_crit_combo", hotbar());
+            crAir.next(rising, Observation.at(0));
+            check("E16e It will not start a crit while already airborne", crAir.status() == Status.ABORTED, "");
+
+            CombatContext shielded = g.distance(2.8).opponentShielding(true).build();
+            TechniqueExecutor ax = make("axe_shield_break", hotbar());
+            ControlFrame pick = ax.next(shielded, Observation.at(0));
+            ControlFrame swing = ax.next(shielded, Observation.at(3));
+            ControlFrame back = ax.next(shielded, Observation.at(3).hit(true).shieldDisabled(true));
+            check("E17a Axe shield break: select the axe, hit the shield, then switch back to the sword",
+                    pick.selectSlot() == 3 && swing.attack() && back.selectSlot() == 0 && ax.status() == Status.SUCCEEDED, ax.status() + "");
+            TechniqueExecutor axNo = make("axe_shield_break", hotbar());
+            axNo.next(g.opponentShielding(false).build(), Observation.at(0));
+            check("E17b No shield up -> axe break aborts", axNo.status() == Status.ABORTED, "");
+        }
+
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);
     }

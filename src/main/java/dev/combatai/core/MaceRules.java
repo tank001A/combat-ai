@@ -25,6 +25,8 @@ public final class MaceRules {
     public static final int STUN_SLAM_TICKS = 2;
     /** Spear reach vs mace reach in blocks (attribute swap lets the mace attack at spear reach). */
     public static final double SPEAR_REACH = 4.5, MACE_REACH = 3.0;
+    /** Spears cannot hit anything closer than 2 blocks (Mine Mentor). Charge attacks need relative speed >= 4.2 blocks/s. */
+    public static final double SPEAR_MIN_RANGE = 2.0, SPEAR_CHARGE_MIN_SPEED = 4.2;
     /** Elytra durability drains 1 per second of flight regardless of speed. */
     public static final double ELYTRA_DURABILITY_PER_SECOND = 1.0;
     /** ESTIMATE: spare ticks the bot wants between finishing the input and impact. */

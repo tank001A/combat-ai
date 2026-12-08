@@ -51,4 +51,33 @@ public class CombatAiGameTest {
 
         ctx.succeedWhen(() -> ctx.assertTrue(target.getHealth() < startHealth, "target was never hit"));
     }
+
+    /** Sword only, no mace: the bot should still fight (approach, sprint hits / crits) and land at least two hits. */
+    @GameTest(maxTicks = 400)
+    public void botFightsWithAnOrdinarySword(GameTestHelper ctx) {
+        for (int x = -8; x <= 8; x++)
+            for (int z = -8; z <= 8; z++) ctx.setBlock(x, 0, z, Blocks.STONE);
+
+        ServerPlayer bot = ctx.makeMockServerPlayerInLevel();
+        ServerPlayer target = ctx.makeMockServerPlayerInLevel();
+        bot.setGameMode(GameType.SURVIVAL);
+        target.setGameMode(GameType.SURVIVAL);
+        Vec3 base = ctx.absoluteVec(new Vec3(0.5, 1.0, 0.5));
+        bot.snapTo(base.x, base.y, base.z);
+        target.snapTo(base.x + 5.0, base.y, base.z);
+
+        bot.getInventory().setItem(0, new ItemStack(Items.NETHERITE_SWORD));
+        bot.getInventory().setSelectedSlot(0);
+
+        ctx.onEachTick(() -> { bot.doTick(); target.doTick(); });
+        for (int t : new int[]{10, 40, 100, 200, 300}) {
+            ctx.runAtTickTime(t, () -> System.out.println("[combatai-diag sword t=" + t + "] botPos=("
+                    + bot.getX() + "," + bot.getY() + "," + bot.getZ() + ") targetHp=" + target.getHealth()
+                    + " " + CombatAiMod.bots().describe()));
+        }
+
+        float startHealth = target.getHealth();
+        CombatAiMod.bots().attachDirect(bot, target, Discipline.NETHERITE_POT);
+        ctx.succeedWhen(() -> ctx.assertTrue(target.getHealth() <= startHealth - 12.0f, "fewer than two sword hits landed"));
+    }
 }

@@ -62,7 +62,7 @@ public final class Techniques {
                 .skills(Skill.SPEAR, Skill.TIMING, Skill.SPACING).utility(0.75).risk(0.35)
                 .affinity(SPEAR_MACE, ELYTRA_SPEAR)
                 .requires("spear held", c -> c.weapon == Weapon.SPEAR)
-                .requires("opponent 1.5-5 blocks away", c -> c.distance >= 1.5 && c.distance <= 5.0).build());
+                .requires("opponent 2-4.5 blocks away (spear min range 2, reach 4.5)", c -> c.distance >= MaceRules.SPEAR_MIN_RANGE && c.distance <= MaceRules.SPEAR_REACH).build());
         l.add(Technique.builder("sword_crit_combo", WEAPON)
                 .skills(Skill.SWORD, Skill.TIMING, Skill.SPACING).utility(0.70).risk(0.20)
                 .requires("sword held", c -> c.weapon == Weapon.SWORD)
