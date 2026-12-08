@@ -28,6 +28,8 @@ public final class BotManager {
     private static final class Attached {
         final String name;
         Discipline discipline;
+        ServerPlayer direct;          // set for test bots that are not in the player list
+        LivingEntity fixedTarget;     // set for tests; otherwise the nearest player is used
         final UniversalCombatBrain brain = new UniversalCombatBrain();
         final BotController controller = new BotController(brain, new Hotbar());
         InventoryScan scan;
@@ -44,6 +46,15 @@ public final class BotManager {
         else bots.put(name, new Attached(name, d));
     }
 
+    /** Drive an entity directly (GameTest mock players are not in the player list). */
+    public void attachDirect(ServerPlayer bot, LivingEntity target, Discipline d) {
+        String key = "direct:" + bot.getUUID();
+        Attached a = new Attached(key, d);
+        a.direct = bot;
+        a.fixedTarget = target;
+        bots.put(key, a);
+    }
+
     public boolean detach(String name) { return bots.remove(name) != null; }
 
     public List<String> describe() {
@@ -56,9 +67,9 @@ public final class BotManager {
     public void tick(MinecraftServer server) {
         long now = server.getTickCount();
         for (Attached a : bots.values()) {
-            ServerPlayer bot = server.getPlayerList().getPlayerByName(a.name);
+            ServerPlayer bot = a.direct != null ? a.direct : server.getPlayerList().getPlayerByName(a.name);
             if (bot == null || !bot.isAlive()) continue;
-            LivingEntity target = nearestTarget(server, bot);
+            LivingEntity target = a.fixedTarget != null ? a.fixedTarget : nearestTarget(server, bot);
             if (target == null) continue;
 
             if (a.scan == null || now % RESCAN_TICKS == 0) {

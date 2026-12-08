@@ -29,12 +29,17 @@ jobs:
         shell: bash
         run: gradle build --stacktrace --console=plain 2>&1 | tee build.log
 
+      - name: Run in-game tests
+        shell: bash
+        run: gradle runGameTest --stacktrace --console=plain 2>&1 | tee gametest.log
+
       - name: Publish log to the ci-logs branch
         if: always()
         shell: bash
         run: |
           mkdir -p ci
           cp build.log ci/build.log 2>/dev/null || echo "no build.log produced" > ci/build.log
+          cp gametest.log ci/gametest.log 2>/dev/null || echo "gametest did not run" > ci/gametest.log
           tail -n 300 ci/build.log > ci/tail.txt
           echo "commit=${GITHUB_SHA} result=${{ job.status }} java=$(java -version 2>&1 | head -1)" > ci/status.txt
           cd ci

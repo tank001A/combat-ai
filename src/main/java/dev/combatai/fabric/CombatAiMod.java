@@ -27,6 +27,8 @@ public final class CombatAiMod implements ModInitializer {
     private static final Logger LOG = LoggerFactory.getLogger(MOD_ID);
     private static final BotManager BOTS = new BotManager();
 
+    public static BotManager bots() { return BOTS; }
+
     @Override
     public void onInitialize() {
         ServerTickEvents.END_SERVER_TICK.register(BOTS::tick);

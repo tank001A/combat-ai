@@ -17,6 +17,16 @@ dependencies {
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "combat-ai-test"
+        enableGameTests = true
+        enableClientGameTests = false
+        eula = true // user agreed to the Minecraft EULA (https://www.minecraft.net/eula) on 2026-12-08
+    }
+}
+
 processResources {
     inputs.property 'version', project.version
     filesMatching('fabric.mod.json') { expand 'version': project.version }
