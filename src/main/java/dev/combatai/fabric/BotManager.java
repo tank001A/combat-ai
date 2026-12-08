@@ -90,8 +90,8 @@ public final class BotManager {
 
             CombatContext ctx = FabricContextAdapter.build(bot, target, a.discipline, now, a.scan);
             ControlFrame frame = a.controller.tick(ctx, obs);
-            a.lastDebug = String.format("slot=%d ground=%s airborne=%s dist=%.2f fall=%.2f ready=%s weapon=%s avail=%s equip=%s skipped=%s frame[sel=%d atk=%s look=%s]",
-                    obs.currentSlot(), ctx.in(dev.combatai.core.Env.ON_GROUND), ctx.in(dev.combatai.core.Env.AIRBORNE), ctx.distance, ctx.fallDistance,
+            a.lastDebug = String.format("scale=%.2f gm=%s slot=%d ground=%s airborne=%s dist=%.2f fall=%.2f ready=%s weapon=%s avail=%s equip=%s skipped=%s frame[sel=%d atk=%s look=%s]",
+                    bot.getAttackStrengthScale(0.5F), bot.gameMode.getGameModeForPlayer(), obs.currentSlot(), ctx.in(dev.combatai.core.Env.ON_GROUND), ctx.in(dev.combatai.core.Env.AIRBORNE), ctx.distance, ctx.fallDistance,
                     obs.attackReady(), ctx.weapon, ctx.available, ctx.equipment, a.controller.skippedNoExecutor(),
                     frame.selectSlot(), frame.attack(), frame.look());
 

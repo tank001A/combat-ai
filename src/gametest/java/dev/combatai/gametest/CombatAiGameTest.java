@@ -7,6 +7,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
@@ -23,6 +24,8 @@ public class CombatAiGameTest {
 
         ServerPlayer bot = ctx.makeMockServerPlayerInLevel();
         ServerPlayer target = ctx.makeMockServerPlayerInLevel();
+        bot.setGameMode(GameType.SURVIVAL);
+        target.setGameMode(GameType.SURVIVAL);
         Vec3 base = ctx.absoluteVec(new Vec3(0.5, 1.0, 0.5));
         bot.snapTo(base.x, base.y, base.z);
         target.snapTo(base.x + 2.0, base.y, base.z);
