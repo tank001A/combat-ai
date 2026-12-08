@@ -36,6 +36,11 @@ public class CombatAiGameTest {
 
         float startHealth = target.getHealth();
         CombatAiMod.bots().attachDirect(bot, target, Discipline.MACE);
+        for (int t : new int[]{3, 10, 30, 80, 150}) {
+            ctx.runAtTickTime(t, () -> System.out.println("[combatai-diag t=" + t + "] botPos=("
+                    + bot.getX() + "," + bot.getY() + "," + bot.getZ() + ") onGround=" + bot.onGround()
+                    + " targetHp=" + target.getHealth() + " " + CombatAiMod.bots().describe()));
+        }
 
         ctx.succeedWhen(() -> ctx.assertTrue(target.getHealth() < startHealth, "target was never hit"));
     }

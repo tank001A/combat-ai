@@ -35,6 +35,7 @@ public final class BotManager {
         InventoryScan scan;
         boolean attackPending, wasBlocking;
         double hpBefore;
+        String lastDebug = "no tick yet";
         Attached(String name, Discipline d) { this.name = name; this.discipline = d; }
     }
 
@@ -60,7 +61,7 @@ public final class BotManager {
     public List<String> describe() {
         List<String> out = new ArrayList<>();
         for (Attached a : bots.values())
-            out.add(a.name + " [" + a.discipline + "] doing " + a.controller.activeTechnique());
+            out.add(a.name + " [" + a.discipline + "] doing " + a.controller.activeTechnique() + " | " + a.lastDebug);
         return out;
     }
 
@@ -89,6 +90,10 @@ public final class BotManager {
 
             CombatContext ctx = FabricContextAdapter.build(bot, target, a.discipline, now, a.scan);
             ControlFrame frame = a.controller.tick(ctx, obs);
+            a.lastDebug = String.format("slot=%d ground=%s airborne=%s dist=%.2f fall=%.2f ready=%s weapon=%s avail=%s equip=%s skipped=%s frame[sel=%d atk=%s look=%s]",
+                    obs.currentSlot(), ctx.in(dev.combatai.core.Env.ON_GROUND), ctx.in(dev.combatai.core.Env.AIRBORNE), ctx.distance, ctx.fallDistance,
+                    obs.attackReady(), ctx.weapon, ctx.available, ctx.equipment, a.controller.skippedNoExecutor(),
+                    frame.selectSlot(), frame.attack(), frame.look());
 
             a.hpBefore = target.getHealth() + target.getAbsorptionAmount();
             a.wasBlocking = target.isBlocking();
