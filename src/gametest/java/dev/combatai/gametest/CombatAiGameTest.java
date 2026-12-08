@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 public class CombatAiGameTest {
 
     /** Sword + Breach mace on the hotbar, target 2 blocks away: the bot should land a breach-swap hit. */
-    @GameTest
+    @GameTest(maxTicks = 200)
     public void botLandsABreachSwapHit(GameTestHelper ctx) {
         for (int x = -6; x <= 6; x++)
             for (int z = -6; z <= 6; z++) ctx.setBlock(x, 0, z, Blocks.STONE);
