@@ -47,8 +47,7 @@ public final class FrameApplier {
             bot.gameMode.useItem(bot, bot.level(), bot.getItemInHand(InteractionHand.MAIN_HAND), InteractionHand.MAIN_HAND);
         }
         if (f.attack()) {
-            bot.attack(target);
-            bot.swing(InteractionHand.MAIN_HAND);
+            bot.attack(target); // arm-swing animation is cosmetic and its signature changed in 26.x; TODO
         }
     }
 

@@ -36,7 +36,7 @@ public final class CombatAiMod implements ModInitializer {
 
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("combatai")
-                .requires(src -> src.hasPermission(2))
+                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("attach")
                         .then(Commands.argument("player", StringArgumentType.word())
                                 .then(Commands.argument("discipline", StringArgumentType.word())

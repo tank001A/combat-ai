@@ -9,7 +9,6 @@ import dev.combatai.core.Weapon;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -115,7 +114,7 @@ public final class FabricContextAdapter {
 
     private static boolean pearlInFlight(Player bot, LivingEntity target) {
         for (Entity e : bot.level().getEntities((Entity) null, target.getBoundingBox().inflate(64.0))) {
-            if (e.getType() == EntityType.ENDER_PEARL && e instanceof Projectile p && p.getOwner() == target) return true;
+            if (BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().equals("ender_pearl") && e instanceof Projectile p && p.getOwner() == target) return true;
         }
         return false;
     }
