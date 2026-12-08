@@ -34,6 +34,10 @@ public class CombatAiGameTest {
         bot.getInventory().setItem(1, mace);
         bot.getInventory().setSelectedSlot(0);
 
+        // Harness mock players are not ticked by a connection, so drive their physics/cooldowns ourselves
+        // (a real server or a Carpet fake player does this on its own).
+        ctx.onEachTick(() -> { bot.doTick(); target.doTick(); });
+
         float startHealth = target.getHealth();
         CombatAiMod.bots().attachDirect(bot, target, Discipline.MACE);
         for (int t : new int[]{3, 10, 30, 80, 150}) {
