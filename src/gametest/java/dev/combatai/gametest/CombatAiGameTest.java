@@ -19,6 +19,7 @@ public class CombatAiGameTest {
     /** Sword + Breach mace on the hotbar, target 2 blocks away: the bot should land a breach-swap hit. */
     @GameTest(maxTicks = 200)
     public void botLandsABreachSwapHit(GameTestHelper ctx) {
+        CombatAiMod.bots().clearDirect();
         for (int x = -6; x <= 6; x++)
             for (int z = -6; z <= 6; z++) ctx.setBlock(x, 0, z, Blocks.STONE);
 
@@ -55,6 +56,7 @@ public class CombatAiGameTest {
     /** Sword only, no mace: the bot should still fight (approach, sprint hits / crits) and land at least two hits. */
     @GameTest(maxTicks = 400)
     public void botFightsWithAnOrdinarySword(GameTestHelper ctx) {
+        CombatAiMod.bots().clearDirect();
         for (int x = -8; x <= 8; x++)
             for (int z = -8; z <= 8; z++) ctx.setBlock(x, 0, z, Blocks.STONE);
 
@@ -79,5 +81,34 @@ public class CombatAiGameTest {
         float startHealth = target.getHealth();
         CombatAiMod.bots().attachDirect(bot, target, Discipline.NETHERITE_POT);
         ctx.succeedWhen(() -> ctx.assertTrue(target.getHealth() <= startHealth - 12.0f, "fewer than two sword hits landed"));
+    }
+
+    /** Two sword bots fight each other: first test where the bot gets hit back. Logs how each one behaved. */
+    @GameTest(maxTicks = 600)
+    public void twoSwordBotsDuel(GameTestHelper ctx) {
+        CombatAiMod.bots().clearDirect();
+        for (int x = -10; x <= 10; x++)
+            for (int z = -10; z <= 10; z++) ctx.setBlock(x, 0, z, Blocks.STONE);
+
+        ServerPlayer a = ctx.makeMockServerPlayerInLevel();
+        ServerPlayer b = ctx.makeMockServerPlayerInLevel();
+        a.setGameMode(GameType.SURVIVAL);
+        b.setGameMode(GameType.SURVIVAL);
+        Vec3 base = ctx.absoluteVec(new Vec3(0.5, 1.0, 0.5));
+        a.snapTo(base.x, base.y, base.z);
+        b.snapTo(base.x + 4.0, base.y, base.z);
+        a.getInventory().setItem(0, new ItemStack(Items.NETHERITE_SWORD));
+        b.getInventory().setItem(0, new ItemStack(Items.NETHERITE_SWORD));
+        a.getInventory().setSelectedSlot(0);
+        b.getInventory().setSelectedSlot(0);
+
+        ctx.onEachTick(() -> { a.doTick(); b.doTick(); });
+        for (int t : new int[]{60, 150, 300, 500}) {
+            ctx.runAtTickTime(t, () -> System.out.println("[combatai-duel t=" + t + "] hpA=" + a.getHealth() + " hpB=" + b.getHealth()
+                    + " | " + CombatAiMod.bots().describe()));
+        }
+        CombatAiMod.bots().attachDirect(a, b, Discipline.NETHERITE_POT);
+        CombatAiMod.bots().attachDirect(b, a, Discipline.NETHERITE_POT);
+        ctx.succeedWhen(() -> ctx.assertTrue(a.getHealth() <= 8.0f || b.getHealth() <= 8.0f, "nobody took two hits"));
     }
 }

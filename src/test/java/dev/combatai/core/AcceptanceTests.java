@@ -304,6 +304,17 @@ public final class AcceptanceTests {
                     "smp " + f(smp.proficiency().effective(Skill.ATTRIBUTE_SWAP)));
         }
 
+        // 12. Hit reactions (sword research)
+        {
+            CombatContext.Builder hitCtx = base(Discipline.NETHERITE_POT).weapon(Weapon.SWORD).distance(2.5);
+            Decision noHit = fresh.decide(hitCtx.build());
+            Decision hit = fresh.decide(hitCtx.justHit(true).build());
+            check("12a Jump reset is only available right after taking a hit", noHit.wasRejected("jump_reset") && !hit.wasRejected("jump_reset"), "");
+            check("12b Right after a hit, jump reset outranks everything even for an untrained bot", hit.chosen().id.equals("jump_reset"), "chose " + hit.chosen().id);
+            check("12c Jump reset needs the ground", reasonMentions(fresh.decide(CombatContext.builder(Discipline.NETHERITE_POT).weapon(Weapon.SWORD)
+                    .env(Env.AIRBORNE).distance(2.5).justHit(true).opponent("opp1").build()), "jump_reset", "ground"), "");
+        }
+
         // 10. Determinism
         {
             UniversalCombatBrain x = Trainer.train(Discipline.MACE, 300, 7), y = Trainer.train(Discipline.MACE, 300, 7);

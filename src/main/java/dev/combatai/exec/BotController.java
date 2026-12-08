@@ -3,6 +3,7 @@ package dev.combatai.exec;
 import dev.combatai.core.CombatContext;
 import dev.combatai.core.Decision;
 import dev.combatai.core.Outcome;
+import dev.combatai.core.Technique;
 import dev.combatai.core.UniversalCombatBrain;
 
 import java.util.ArrayList;
@@ -37,11 +38,15 @@ public final class BotController {
     public List<String> skippedNoExecutor() { return skippedNoExecutor; }
 
     public ControlFrame tick(CombatContext ctx, Observation obs) {
-        // Reflex pre-emption: a lost offhand totem interrupts whatever is running.
-        if (active != null && !active.techniqueId().equals("totem_reequip")
-                && brain.decide(ctx).chosen().id.equals("totem_reequip")
-                && Executors.create("totem_reequip", hotbar).isPresent()) {
-            active = null; // aborted by pre-emption: no learning
+        // Urgent pre-emption: a lost offhand totem or a fresh hit (jump reset) interrupts whatever is running.
+        if (active != null) {
+            Technique top = brain.decide(ctx).chosen();
+            Technique running = brain.technique(active.techniqueId());
+            boolean runningUrgent = running != null && running.urgent;
+            if (top.urgent && !runningUrgent && !top.id.equals(active.techniqueId())
+                    && Executors.create(top.id, hotbar).isPresent()) {
+                active = null; // aborted by pre-emption: no learning
+            }
         }
         if (active == null) startNext(ctx);
 

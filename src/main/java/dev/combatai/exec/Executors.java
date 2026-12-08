@@ -31,6 +31,7 @@ public final class Executors {
             case "wind_charge_launch" -> new WindChargeLaunch(hb);
             case "elytra_dive_bomb" -> new DiveBomb(hb);
             case "totem_reequip" -> new TotemReequip(hb);
+            case "jump_reset" -> new JumpReset();
             case "sprint_reset_hit" -> new SprintCombo(hb);
             case "sword_crit_combo" -> new CritJump(hb);
             case "axe_shield_break" -> new AxeShieldBreak(hb);
@@ -260,6 +261,21 @@ public final class Executors {
         }
     }
 
+
+
+    /**
+     * Jump on the very tick after taking a hit: the jump takes over from the knockback direction so you
+     * take much less horizontal knockback. One frame; there is no clean success signal, so it does not learn.
+     */
+    static final class JumpReset extends Base {
+        JumpReset() { super("jump_reset"); }
+        @Override public boolean reportsOutcome() { return false; }
+        @Override ControlFrame step(CombatContext ctx, Observation obs) {
+            if (!ctx.in(Env.ON_GROUND)) return abort("already airborne");
+            status = Status.SUCCEEDED;
+            return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).jump().forward().build();
+        }
+    }
 
     // ------------------------------------------------------- basic melee (sword research)
     /** Hit distance used by the melee executors (client reach is 3 blocks; 3-block hits are the goal). */

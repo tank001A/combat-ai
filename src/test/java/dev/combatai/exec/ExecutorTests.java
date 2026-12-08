@@ -258,6 +258,26 @@ public final class ExecutorTests {
             check("E17b No shield up -> axe break aborts", axNo.status() == Status.ABORTED, "");
         }
 
+        // ---- jump reset + urgent pre-emption
+        {
+            CombatContext hitNow = CombatContext.builder(Discipline.NETHERITE_POT).weapon(Weapon.SWORD).env(Env.ON_GROUND).distance(2.5).justHit(true).opponent("o").build();
+            TechniqueExecutor jr = make("jump_reset", hotbar());
+            ControlFrame f = jr.next(hitNow, Observation.at(0));
+            check("E18a Jump reset: jump on the tick after taking a hit (keep W held)", f.jump() && f.forward() && jr.status() == Status.SUCCEEDED, "");
+            check("E18b Jump reset has no learning signal", !jr.reportsOutcome(), "");
+            TechniqueExecutor air = make("jump_reset", hotbar());
+            air.next(CombatContext.builder(Discipline.NETHERITE_POT).weapon(Weapon.SWORD).env(Env.AIRBORNE).justHit(true).opponent("o").build(), Observation.at(0));
+            check("E18c Jump reset aborts when already airborne", air.status() == Status.ABORTED, "");
+
+            BotController bc = new BotController(new UniversalCombatBrain(), hotbar());
+            CombatContext calm = CombatContext.builder(Discipline.NETHERITE_POT).weapon(Weapon.SWORD).env(Env.ON_GROUND).distance(2.8).opponent("o").tick(1).build();
+            bc.tick(calm, Observation.at(0));
+            String before = bc.activeTechnique();
+            ControlFrame reaction = bc.tick(CombatContext.builder(Discipline.NETHERITE_POT).weapon(Weapon.SWORD).env(Env.ON_GROUND).distance(2.8).justHit(true).opponent("o").tick(2).build(), Observation.at(0));
+            check("E18d Being hit interrupts the running technique: the very next frame is a jump", !"jump_reset".equals(before) && reaction.jump(),
+                    "was " + before + ", jump=" + reaction.jump());
+        }
+
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);
     }

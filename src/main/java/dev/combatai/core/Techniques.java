@@ -44,6 +44,13 @@ public final class Techniques {
                 .requires("melee weapon held", c -> c.weapon.melee())
                 .requires("on ground", c -> c.in(Env.ON_GROUND))
                 .requires("opponent within reach + 1", c -> c.distance <= c.weapon.reach() + 1.0).build());
+        l.add(Technique.builder("jump_reset", UNIVERSAL)
+                .skills(Skill.REACTION, Skill.TIMING, Skill.GROUND_MOVEMENT)
+                .utility(0.80).risk(0.10)
+                .requires("just took a hit", c -> c.justHit)
+                .requires("on ground", c -> c.in(Env.ON_GROUND))
+                .requires("opponent within 5 blocks", c -> c.distance <= 5.0)
+                .reflex().urgent().build());
         l.add(Technique.builder("use_high_ground", ENVIRONMENT)
                 .skills(Skill.ENVIRONMENT_AWARENESS, Skill.POSITIONING).utility(0.45).risk(0.15)
                 .requires("height advantage of 1+ block", c -> c.heightAdvantage >= 1.0)

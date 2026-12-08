@@ -36,6 +36,9 @@ public final class BotManager {
         boolean attackPending, wasBlocking;
         double hpBefore;
         String lastDebug = "no tick yet";
+        float prevHealth = -1f;
+        int swings, hits;
+        final java.util.Map<String, Integer> techTicks = new java.util.TreeMap<>();
         Attached(String name, Discipline d) { this.name = name; this.discipline = d; }
     }
 
@@ -56,12 +59,15 @@ public final class BotManager {
         bots.put(key, a);
     }
 
+    /** Remove every directly attached (test) bot so tests do not influence each other. */
+    public void clearDirect() { bots.values().removeIf(a -> a.direct != null); }
+
     public boolean detach(String name) { return bots.remove(name) != null; }
 
     public List<String> describe() {
         List<String> out = new ArrayList<>();
         for (Attached a : bots.values())
-            out.add(a.name + " [" + a.discipline + "] doing " + a.controller.activeTechnique() + " | " + a.lastDebug);
+            out.add(a.name + " [" + a.discipline + "] doing " + a.controller.activeTechnique() + " | hits=" + a.hits + " swings=" + a.swings + " techTicks=" + a.techTicks + " | " + a.lastDebug);
         return out;
     }
 
@@ -88,7 +94,10 @@ public final class BotManager {
             Observation obs = new Observation(bot.getInventory().getSelectedSlot(),
                     bot.getAttackStrengthScale(0.5F) >= 0.95F, hit, shieldOff);
 
-            CombatContext ctx = FabricContextAdapter.build(bot, target, a.discipline, now, a.scan);
+            boolean justHit = a.prevHealth >= 0f && bot.getHealth() < a.prevHealth - 0.01f;
+            a.prevHealth = bot.getHealth();
+            if (obs.lastAttackHit()) a.hits++;
+            CombatContext ctx = FabricContextAdapter.build(bot, target, a.discipline, now, a.scan, justHit);
             ControlFrame frame = a.controller.tick(ctx, obs);
             a.lastDebug = String.format("scale=%.2f gm=%s slot=%d ground=%s airborne=%s dist=%.2f fall=%.2f ready=%s weapon=%s avail=%s equip=%s skipped=%s frame[sel=%d atk=%s look=%s]",
                     bot.getAttackStrengthScale(0.5F), bot.gameMode.getGameModeForPlayer(), obs.currentSlot(), ctx.in(dev.combatai.core.Env.ON_GROUND), ctx.in(dev.combatai.core.Env.AIRBORNE), ctx.distance, ctx.fallDistance,
@@ -98,7 +107,9 @@ public final class BotManager {
             a.hpBefore = target.getHealth() + target.getAbsorptionAmount();
             a.wasBlocking = target.isBlocking();
             FrameApplier.apply(bot, target, frame);
-            if (frame.attack()) a.attackPending = true;
+            if (frame.attack()) { a.attackPending = true; a.swings++; }
+            String running = a.controller.activeTechnique();
+            if (running != null) a.techTicks.merge(running, 1, Integer::sum);
         }
     }
 

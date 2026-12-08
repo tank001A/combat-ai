@@ -28,6 +28,7 @@ public final class CombatContext {
     public final double elytraDurability;       // 0..1
     public final boolean buffsActive;           // strength + speed currently active
     public final boolean axeAfterMace;          // axe bound later in hotbar than mace (tick lockout)
+    public final boolean justHit;               // the bot took damage this tick (hit-reaction techniques)
     public final boolean opponentShielding;
     public final boolean opponentAirborne;
     public final boolean opponentGliding;
@@ -60,6 +61,7 @@ public final class CombatContext {
         this.elytraDurability = b.elytraDurability;
         this.buffsActive = b.buffsActive;
         this.axeAfterMace = b.axeAfterMace;
+        this.justHit = b.justHit;
         this.opponentShielding = b.opponentShielding;
         this.opponentAirborne = b.opponentAirborne;
         this.opponentGliding = b.opponentGliding;
@@ -90,7 +92,7 @@ public final class CombatContext {
         private double health = 1.0, fallDistance, fallSpeed = 0.8, speed, heightAdvantage, heightAboveGround,
                 distance = 3.0, hunger = 1.0, elytraDurability = 1.0, opponentHealth = 1.0;
         private int windBurstLevel = 1;
-        private boolean buffsActive = true, axeAfterMace = true, opponentShielding, opponentAirborne,
+        private boolean buffsActive = true, axeAfterMace = true, justHit, opponentShielding, opponentAirborne,
                 opponentGliding, opponentHasTotem = true, opponentPearlInFlight;
         private String opponentId = "unknown";
         private long tick;
@@ -115,6 +117,7 @@ public final class CombatContext {
         public Builder elytraDurability(double d) { elytraDurability = d; return this; }
         public Builder buffsActive(boolean b) { buffsActive = b; return this; }
         public Builder axeAfterMace(boolean b) { axeAfterMace = b; return this; }
+        public Builder justHit(boolean j) { justHit = j; return this; }
         public Builder opponentShielding(boolean s) { opponentShielding = s; return this; }
         public Builder opponentAirborne(boolean a) { opponentAirborne = a; return this; }
         public Builder opponentGliding(boolean g) { opponentGliding = g; return this; }

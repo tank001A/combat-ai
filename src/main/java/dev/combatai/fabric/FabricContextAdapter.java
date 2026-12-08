@@ -39,7 +39,7 @@ public final class FabricContextAdapter {
 
     private static final Map<UUID, double[]> LAST_POS = new ConcurrentHashMap<>();
 
-    public static CombatContext build(Player bot, LivingEntity target, Discipline discipline, long tick, InventoryScan scan) {
+    public static CombatContext build(Player bot, LivingEntity target, Discipline discipline, long tick, InventoryScan scan, boolean justHit) {
         double[] last = LAST_POS.put(bot.getUUID(), new double[]{bot.getX(), bot.getY(), bot.getZ()});
         double speed = last == null ? 0.0 : Math.hypot(bot.getX() - last[0], bot.getZ() - last[2]);
         double fallSpeed = last == null ? 0.8 : Math.max(0.0, last[1] - bot.getY());
@@ -58,6 +58,7 @@ public final class FabricContextAdapter {
                 .buffsActive(bot.hasEffect(MobEffects.STRENGTH) && bot.hasEffect(MobEffects.SPEED))
                 .opponentPearlInFlight(pearlInFlight(bot, target))
                 .weapon(weaponOf(bot.getMainHandItem()))
+                .justHit(justHit)
                 .opponentShielding(target.isBlocking())
                 .opponentAirborne(!target.onGround())
                 .opponentGliding(target.isFallFlying())
