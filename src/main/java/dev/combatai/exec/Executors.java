@@ -191,7 +191,11 @@ public final class Executors {
                     phase = 1;
                     return ControlFrame.builder().look(LookTarget.STRAIGHT_DOWN).select(hb.slot(SlotRole.WIND_CHARGE)).build();
                 }
-                case 1 -> { phase = 2; return ControlFrame.builder().look(LookTarget.STRAIGHT_DOWN).use().jump().build(); }
+                case 1 -> {
+                    if (obs.pitch() < 80.0 && ticks < 25) return ControlFrame.builder().look(LookTarget.STRAIGHT_DOWN).build(); // aim turns at a limited speed
+                    phase = 2;
+                    return ControlFrame.builder().look(LookTarget.STRAIGHT_DOWN).use().jump().build();
+                }
                 case 2 -> {
                     phase = 3;
                     return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).select(hb.maceFor(0)).build();

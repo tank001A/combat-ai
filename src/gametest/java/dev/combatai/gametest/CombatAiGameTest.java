@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
@@ -132,5 +133,63 @@ public class CombatAiGameTest {
             }
             ctx.assertTrue(done, "nobody took three hits");
         });
+    }
+
+    // ---- single-executor checks: the technique is forced so the brain's ranking does not matter here ----
+
+    private ServerPlayer[] pair(GameTestHelper ctx, double spacing, double botHeight) {
+        for (int x = -8; x <= 8; x++)
+            for (int z = -8; z <= 8; z++) ctx.setBlock(x, 0, z, Blocks.STONE);
+        ServerPlayer bot = ctx.makeMockServerPlayerInLevel();
+        ServerPlayer target = ctx.makeMockServerPlayerInLevel();
+        bot.setGameMode(GameType.SURVIVAL);
+        target.setGameMode(GameType.SURVIVAL);
+        Vec3 base = ctx.absoluteVec(new Vec3(0.5, 1.0, 0.5));
+        bot.snapTo(base.x, base.y + botHeight, base.z);
+        target.snapTo(base.x + spacing, base.y, base.z);
+        ctx.onEachTick(() -> { bot.doTick(); target.doTick(); });
+        return new ServerPlayer[]{bot, target};
+    }
+
+    @GameTest(maxTicks = 200)
+    public void totemIsRestoredToTheOffhand(GameTestHelper ctx) {
+        ServerPlayer[] p = pair(ctx, 6.0, 0.0);
+        ServerPlayer bot = p[0];
+        bot.getInventory().setItem(0, new ItemStack(Items.NETHERITE_SWORD));
+        bot.getInventory().setItem(4, new ItemStack(Items.TOTEM_OF_UNDYING));
+        bot.getInventory().setSelectedSlot(0);
+        CombatAiMod.bots().attachDirect(bot, p[1], Discipline.MACE, "totem_reequip");
+        ctx.succeedWhen(() -> ctx.assertTrue(bot.getItemInHand(InteractionHand.OFF_HAND).is(Items.TOTEM_OF_UNDYING),
+                "offhand totem was not restored: " + CombatAiMod.bots().describeDirect(bot)));
+    }
+
+    @GameTest(maxTicks = 200)
+    public void windChargeLaunchesTheBotUpward(GameTestHelper ctx) {
+        ServerPlayer[] p = pair(ctx, 6.0, 0.0);
+        ServerPlayer bot = p[0];
+        bot.getInventory().setItem(0, new ItemStack(Items.MACE));
+        bot.getInventory().setItem(4, new ItemStack(Items.WIND_CHARGE, 8));
+        bot.getInventory().setSelectedSlot(0);
+        final double[] startY = {Double.NaN};
+        ctx.runAtTickTime(5, () -> startY[0] = bot.getY());
+        ctx.runAtTickTime(60, () -> System.out.println("[combatai-wind] y=" + bot.getY() + " start=" + startY[0] + " " + CombatAiMod.bots().describeDirect(bot)));
+        CombatAiMod.bots().attachDirect(bot, p[1], Discipline.MACE, "wind_charge_launch");
+        ctx.succeedWhen(() -> ctx.assertTrue(!Double.isNaN(startY[0]) && bot.getY() > startY[0] + 1.5,
+                "bot never gained height: " + CombatAiMod.bots().describeDirect(bot)));
+    }
+
+    @GameTest(maxTicks = 300)
+    public void densitySwapSmashHitsFromAHeight(GameTestHelper ctx) {
+        ServerPlayer[] p = pair(ctx, 0.6, 45.0);
+        ServerPlayer bot = p[0], target = p[1];
+        bot.getInventory().setItem(0, new ItemStack(Items.NETHERITE_SWORD));
+        bot.getInventory().setItem(1, new ItemStack(Items.MACE));
+        bot.getInventory().setSelectedSlot(0);
+        bot.setXRot(90f);
+        final float[] start = {target.getHealth()};
+        ctx.runAtTickTime(40, () -> System.out.println("[combatai-smash t=40] botY=" + bot.getY() + " fall=" + bot.fallDistance + " targetHp=" + target.getHealth() + " " + CombatAiMod.bots().describeDirect(bot)));
+        ctx.runAtTickTime(1, () -> CombatAiMod.bots().attachDirect(bot, target, Discipline.MACE, "density_swap_smash"));
+        ctx.succeedWhen(() -> ctx.assertTrue(target.getHealth() < start[0] - 6.0f,
+                "the swap smash never landed: " + CombatAiMod.bots().describeDirect(bot)));
     }
 }

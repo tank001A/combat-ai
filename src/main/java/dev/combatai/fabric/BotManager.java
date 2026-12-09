@@ -52,11 +52,15 @@ public final class BotManager {
     }
 
     /** Drive an entity directly (GameTest mock players are not in the player list). */
-    public void attachDirect(ServerPlayer bot, LivingEntity target, Discipline d) {
+    public void attachDirect(ServerPlayer bot, LivingEntity target, Discipline d) { attachDirect(bot, target, d, null); }
+
+    /** As above, but run the named technique first (used by in-game tests of individual executors). */
+    public void attachDirect(ServerPlayer bot, LivingEntity target, Discipline d, String forcedTechnique) {
         String key = "direct:" + bot.getUUID();
         Attached a = new Attached(key, d);
         a.direct = bot;
         a.fixedTarget = target;
+        if (forcedTechnique != null) a.controller.force(forcedTechnique);
         bots.put(key, a);
     }
 
@@ -79,7 +83,7 @@ public final class BotManager {
     public String describeDirect(ServerPlayer bot) {
         Attached a = bots.get("direct:" + bot.getUUID());
         return a == null ? "not attached" : "doing " + a.controller.activeTechnique() + " hits=" + a.hits + " swings=" + a.swings
-                + " connects=" + a.connects + " aim=" + String.format("%.2f", a.brain.proficiency().effective(dev.combatai.core.Skill.AIM_TRACKING)) + " jumpResets=" + a.hitReactions + " techTicks=" + a.techTicks;
+                + " connects=" + a.connects + " aim=" + String.format("%.2f", a.brain.proficiency().effective(dev.combatai.core.Skill.AIM_TRACKING)) + " jumpResets=" + a.hitReactions + " last=[" + a.controller.lastFinished() + "] techTicks=" + a.techTicks;
     }
 
     public List<String> describe() {
@@ -111,7 +115,7 @@ public final class BotManager {
                 a.attackPending = false;
             }
             Observation obs = new Observation(bot.getInventory().getSelectedSlot(),
-                    bot.getAttackStrengthScale(0.5F) >= 0.95F, hit, shieldOff);
+                    bot.getAttackStrengthScale(0.5F) >= 0.95F, hit, shieldOff, bot.getXRot());
 
             boolean justHit = a.prevHealth >= 0f && bot.getHealth() < a.prevHealth - 0.01f;
             a.prevHealth = bot.getHealth();

@@ -25,6 +25,12 @@ public final class BotController {
     private TechniqueExecutor active;
     private final Map<String, Long> blockedUntil = new HashMap<>();
     private List<String> skippedNoExecutor = List.of();
+    private String forced;
+    private String lastFinished = "none";
+
+    /** Test hook: run this technique next regardless of the brain's ranking (the brain is covered by unit tests). */
+    public void force(String techniqueId) { this.forced = techniqueId; }
+    public String lastFinished() { return lastFinished; }
 
     public BotController(UniversalCombatBrain brain, Hotbar hotbar) {
         this.brain = brain;
@@ -56,6 +62,11 @@ public final class BotController {
     }
 
     private void startNext(CombatContext ctx) {
+        if (forced != null) {
+            Optional<TechniqueExecutor> f = Executors.create(forced, hotbar);
+            forced = null;
+            if (f.isPresent()) { active = f.get(); return; }
+        }
         Decision d = brain.decide(ctx);
         List<String> skipped = new ArrayList<>();
         for (Decision.Scored sc : d.ranked()) {
@@ -72,6 +83,7 @@ public final class BotController {
     private void finish(CombatContext ctx) {
         TechniqueExecutor done = active;
         active = null;
+        lastFinished = done.techniqueId() + " " + done.status() + " (" + done.detail() + ")";
         switch (done.status()) {
             case SUCCEEDED, FAILED -> {
                 if (done.reportsOutcome())

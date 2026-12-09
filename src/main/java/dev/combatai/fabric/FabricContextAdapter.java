@@ -48,7 +48,7 @@ public final class FabricContextAdapter {
                 .opponent(target.getUUID().toString())
                 .health(bot.getHealth() / bot.getMaxHealth())
                 .hunger(bot.getFoodData().getFoodLevel() / 20.0)
-                .distance(bot.distanceTo(target))
+                .distance(eyeToHitbox(bot, target))
                 .fallDistance(bot.fallDistance)
                 .fallSpeed(fallSpeed)
                 .speed(speed)
@@ -104,6 +104,16 @@ public final class FabricContextAdapter {
         b.item(Item.HEALING_POTION, potions).item(Item.GOLDEN_APPLE, apples).item(Item.ENDER_PEARL, pearls)
                 .item(Item.WIND_CHARGE, wind).item(Item.FIREWORK, fireworks).item(Item.ARROW, arrows).item(Item.TOTEM, totems);
         return b.build();
+    }
+
+    /** Reach in the game is measured from the eyes to the nearest point of the target's hitbox, not centre to centre. */
+    private static double eyeToHitbox(Player bot, LivingEntity target) {
+        Vec3 e = bot.getEyePosition();
+        var b = target.getBoundingBox();
+        double dx = Math.max(Math.max(b.minX - e.x, 0.0), e.x - b.maxX);
+        double dy = Math.max(Math.max(b.minY - e.y, 0.0), e.y - b.maxY);
+        double dz = Math.max(Math.max(b.minZ - e.z, 0.0), e.z - b.maxZ);
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
     private static double heightAboveGround(Player bot) {

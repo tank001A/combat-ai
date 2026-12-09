@@ -142,7 +142,7 @@ public final class ExecutorTests {
             CombatContext up = CombatContext.builder(Discipline.MACE).weapon(Weapon.MACE).item(Item.WIND_CHARGE, 2).env(Env.AIRBORNE).build();
             TechniqueExecutor wc = make("wind_charge_launch", hotbar());
             ControlFrame w0 = wc.next(g, Observation.at(1));
-            ControlFrame w1 = wc.next(g, Observation.at(4));
+            ControlFrame w1 = wc.next(g, Observation.at(4).pitch(90));
             ControlFrame w2 = wc.next(up, Observation.at(4));
             wc.next(up, Observation.at(1));
             check("E10 Wind charge launch: select + look down, then use + jump together, then back to the mace",
@@ -317,6 +317,24 @@ public final class ExecutorTests {
             double before = b.proficiency().mastery(Skill.AIM_TRACKING);
             b.practice(Skill.AIM_TRACKING, 1.0);
             check("E20g Practising aim raises the aim skill", b.proficiency().mastery(Skill.AIM_TRACKING) > before, "");
+        }
+
+        // ---- aim: how often a swing at 3 blocks misses a 0.6-wide, 1.8-tall hitbox (+0.1 inflate)
+        {
+            java.util.Random r = new java.util.Random(11);
+            double[] rate = new double[3]; double[] prof = {0.0, 0.35, 1.0};
+            for (int k = 0; k < 3; k++) {
+                int miss = 0, n = 20000;
+                for (int i = 0; i < n; i++) {
+                    AimModel.Rotation e = AimModel.step(0, 0, 0, 0, prof[k], r);
+                    double lateral = 3.0 * Math.tan(Math.toRadians(e.yaw())), vertical = 3.0 * Math.tan(Math.toRadians(e.pitch()));
+                    if (Math.abs(lateral) > 0.4 || Math.abs(vertical) > 0.95) miss++;
+                }
+                rate[k] = miss / (double) n;
+            }
+            check("E21 Novices miss many 3-block swings, skilled aim far fewer, experts almost never",
+                    rate[0] > 0.30 && rate[0] < 0.65 && rate[1] < rate[0] && rate[2] < 0.02,
+                    String.format("miss rates: skill0=%.1f%% skill0.35=%.1f%% skill1=%.1f%%", 100 * rate[0], 100 * rate[1], 100 * rate[2]));
         }
 
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
