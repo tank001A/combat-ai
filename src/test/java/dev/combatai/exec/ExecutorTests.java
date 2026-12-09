@@ -176,11 +176,11 @@ public final class ExecutorTests {
                     b2.proficiency().mastery(Skill.AXE) > sBefore, "axe " + sBefore + " -> " + b2.proficiency().mastery(Skill.AXE));
 
             BotController c3 = new BotController(Trainer.train(Discipline.MACE, 800, 1), hotbar());
-            CombatContext glideShield = CombatContext.builder(Discipline.MACE).weapon(Weapon.MACE).equip(Equip.ELYTRA, Equip.BREACH_MACE, Equip.DENSITY_MACE, Equip.TOTEM_OFFHAND)
-                    .env(Env.GLIDING, Env.AIRBORNE).fallDistance(3).heightAdvantage(8).distance(10).opponentShielding(true).opponent("o").tick(1).build();
-            c3.tick(glideShield, Observation.at(1));
-            check("E12 Techniques without an executor are skipped, next-best executable one runs",
-                    c3.skippedNoExecutor().contains("elytra_backstab") && !"elytra_backstab".equals(c3.activeTechnique()),
+            CombatContext detapCtx = CombatContext.builder(Discipline.MACE).weapon(Weapon.MACE).equip(Equip.ELYTRA, Equip.BREACH_MACE, Equip.DENSITY_MACE, Equip.TOTEM_OFFHAND)
+                    .env(Env.GLIDING, Env.AIRBORNE).fallDistance(3).heightAdvantage(8).distance(10).opponentHealth(0.2).opponentHasTotem(true).opponent("o").tick(1).build();
+            c3.tick(detapCtx, Observation.at(1));
+            check("E12 Techniques without an executor (detap) are skipped, the next-best executable one runs",
+                    c3.skippedNoExecutor().contains("detap") && !"detap".equals(c3.activeTechnique()),
                     "skipped " + c3.skippedNoExecutor() + " running " + c3.activeTechnique());
 
             BotController c4 = new BotController(Trainer.train(Discipline.MACE, 800, 1), hotbar());
@@ -349,6 +349,44 @@ public final class ExecutorTests {
             TechniqueExecutor st = make("stun_slam", hotbar());
             st.next(air().opponentShielding(true).fallDistance(0.2).build(), Observation.at(1));
             check("E22c Stun slam also waits while the fall builds", st.status() == Status.RUNNING, st.status() + "");
+        }
+
+        // ---- elytra family: takeoff, backstab, alien launch
+        {
+            CombatContext.Builder grounded = CombatContext.builder(Discipline.MACE).weapon(Weapon.MACE).equip(Equip.ELYTRA).env(Env.ON_GROUND).distance(15).opponent("o");
+            TechniqueExecutor tk = make("elytra_takeoff", hotbar());
+            ControlFrame t0 = tk.next(grounded.build(), Observation.at(1));
+            check("E23a Takeoff: equip the elytra and jump on the ground", t0.chest() == ChestAction.EQUIP_ELYTRA && t0.jump(), "");
+            ControlFrame t1 = tk.next(CombatContext.builder(Discipline.MACE).weapon(Weapon.MACE).equip(Equip.ELYTRA).env(Env.AIRBORNE).distance(15).opponent("o").build(), Observation.at(1));
+            check("E23b In the air it starts gliding", t1.glide(), "");
+            tk.next(CombatContext.builder(Discipline.MACE).weapon(Weapon.MACE).equip(Equip.ELYTRA).env(Env.AIRBORNE, Env.GLIDING).distance(15).opponent("o").build(), Observation.at(1));
+            check("E23c Takeoff succeeds once gliding", tk.status() == Status.SUCCEEDED, "");
+            TechniqueExecutor noElytra = make("elytra_takeoff", hotbar());
+            noElytra.next(CombatContext.builder(Discipline.MACE).weapon(Weapon.MACE).env(Env.ON_GROUND).distance(15).opponent("o").build(), Observation.at(1));
+            check("E23d No elytra -> aborts", noElytra.status() == Status.ABORTED, "");
+
+            CombatContext.Builder gl = CombatContext.builder(Discipline.MACE).weapon(Weapon.MACE).equip(Equip.ELYTRA).env(Env.GLIDING, Env.AIRBORNE)
+                    .fallDistance(3).heightAdvantage(8).opponent("o");
+            TechniqueExecutor bs = make("elytra_backstab", hotbar());
+            ControlFrame far = bs.next(gl.distance(20).opponentShielding(true).build(), Observation.at(1));
+            check("E24a Backstab steers at the BACK of the feet", far.look() == LookTarget.OPPONENT_BACK_OF_FEET, "");
+            ControlFrame arm = bs.next(gl.distance(5).opponentShielding(true).build(), Observation.at(1));
+            check("E24b Backstab drops the elytra and selects the mace on approach", arm.chest() == ChestAction.EQUIP_CHESTPLATE && arm.selectSlot() >= 1, "");
+            check("E24c Backstab attacks in reach", bs.next(gl.distance(2.5).opponentShielding(true).build(), Observation.at(1)).attack(), "");
+            TechniqueExecutor bsOpen = make("elytra_backstab", hotbar());
+            bsOpen.next(gl.distance(20).opponentShielding(false).build(), Observation.at(1));
+            check("E24d Against an open opponent a backstab aborts (plain dive bomb instead)", bsOpen.status() == Status.ABORTED, "");
+
+            TechniqueExecutor al = make("alien_launch", hotbar());
+            CombatContext high = CombatContext.builder(Discipline.MACE).weapon(Weapon.MACE).equip(Equip.ELYTRA).item(Item.WIND_CHARGE, 3).env(Env.GLIDING, Env.AIRBORNE).heightAboveGround(12).opponent("o").build();
+            CombatContext low = CombatContext.builder(Discipline.MACE).weapon(Weapon.MACE).equip(Equip.ELYTRA).item(Item.WIND_CHARGE, 3).env(Env.GLIDING, Env.AIRBORNE).heightAboveGround(4).opponent("o").build();
+            ControlFrame dive = al.next(high, Observation.at(1).pitch(90));
+            ControlFrame fire = al.next(low, Observation.at(4).pitch(90));
+            ControlFrame up = al.next(low, Observation.at(4).pitch(90));
+            check("E25a Alien launch dives while high (no charge yet), fires the charge near the ground, then pitches up and jumps",
+                    dive.look() == LookTarget.STRAIGHT_DOWN && !dive.use() && fire.use() && up.jump() && up.pitchOverride() != null && up.pitchOverride() < 0, "");
+            for (int i = 0; i < 10; i++) al.next(low, Observation.at(4));
+            check("E25b It succeeds if still gliding afterwards", al.status() == Status.SUCCEEDED, al.status() + "");
         }
 
         System.out.printf("%n%d passed, %d failed%n", passed, failed);

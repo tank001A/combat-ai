@@ -10,7 +10,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 
 /** Reads the live hotbar: where each role lives, which mace is breach/density, wind burst level, Lunge. */
-public record InventoryScan(Hotbar hotbar, boolean breach, boolean density, boolean lunge, int windBurst) {
+public record InventoryScan(Hotbar hotbar, boolean breach, boolean density, boolean lunge, int windBurst, boolean elytraInInventory) {
 
     public static InventoryScan of(ServerPlayer bot) {
         Hotbar hb = new Hotbar();
@@ -38,7 +38,9 @@ public record InventoryScan(Hotbar hotbar, boolean breach, boolean density, bool
             else if (p.equals("firework_rocket") && !hb.has(SlotRole.FIREWORK)) hb.put(SlotRole.FIREWORK, i);
             else if (p.equals("splash_potion") && !hb.has(SlotRole.HEAL_POTION)) hb.put(SlotRole.HEAL_POTION, i);
         }
-        return new InventoryScan(hb, breach, density, lunge, windBurst);
+        boolean elytra = false;
+        for (int i = 0; i < inv.getContainerSize(); i++) if (path(inv.getItem(i)).equals("elytra")) elytra = true;
+        return new InventoryScan(hb, breach, density, lunge, windBurst, elytra);
     }
 
     static String path(ItemStack stack) {

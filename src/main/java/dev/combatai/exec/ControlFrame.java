@@ -7,7 +7,7 @@ package dev.combatai.exec;
  */
 public record ControlFrame(LookTarget look, Double pitchOverride, boolean forward, boolean back, boolean left,
                            boolean right, boolean jump, boolean sneak, boolean sprint, boolean use,
-                           boolean attack, boolean swapOffhand, int selectSlot, ChestAction chest) {
+                           boolean attack, boolean swapOffhand, int selectSlot, ChestAction chest, boolean glide) {
 
     public static final ControlFrame IDLE = builder().build();
 
@@ -19,6 +19,7 @@ public record ControlFrame(LookTarget look, Double pitchOverride, boolean forwar
         private boolean forward, back, left, right, jump, sneak, sprint, use, attack, swapOffhand;
         private int slot = -1;
         private ChestAction chest = ChestAction.NONE;
+        private boolean glide;
 
         public Builder look(LookTarget l) { look = l; return this; }
         public Builder pitch(double degrees) { pitch = degrees; return this; }
@@ -34,8 +35,10 @@ public record ControlFrame(LookTarget look, Double pitchOverride, boolean forwar
         public Builder swapOffhand() { swapOffhand = true; return this; }
         public Builder select(int s) { slot = s; return this; }
         public Builder chest(ChestAction c) { chest = c; return this; }
+        /** Start elytra flight (the "press jump again in the air" action). */
+        public Builder glide() { glide = true; return this; }
         public ControlFrame build() {
-            return new ControlFrame(look, pitch, forward, back, left, right, jump, sneak, sprint, use, attack, swapOffhand, slot, chest);
+            return new ControlFrame(look, pitch, forward, back, left, right, jump, sneak, sprint, use, attack, swapOffhand, slot, chest, glide);
         }
     }
 }

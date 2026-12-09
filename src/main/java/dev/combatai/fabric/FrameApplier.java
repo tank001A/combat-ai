@@ -40,6 +40,8 @@ public final class FrameApplier {
             bot.setItemInHand(InteractionHand.OFF_HAND, main);
         }
 
+        if (f.glide() && !bot.isFallFlying()) bot.startFallFlying();
+
         aim(bot, target, f, aimSkill, rng);
 
         float forward = f.forward() ? 1f : (f.back() ? -1f : 0f);

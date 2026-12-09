@@ -192,4 +192,74 @@ public class CombatAiGameTest {
         ctx.succeedWhen(() -> ctx.assertTrue(target.getHealth() < start[0] - 6.0f,
                 "the swap smash never landed: " + CombatAiMod.bots().describeDirect(bot)));
     }
+
+    // ---- elytra family ----
+
+    private static void wearElytra(ServerPlayer bot) {
+        bot.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
+        bot.getInventory().setItem(20, new ItemStack(Items.NETHERITE_CHESTPLATE)); // for the pre-hit elytra removal
+    }
+
+    @GameTest(maxTicks = 200)
+    public void botTakesOffWithItsElytra(GameTestHelper ctx) {
+        ServerPlayer[] p = pair(ctx, 15.0, 0.0);
+        ServerPlayer bot = p[0];
+        bot.getInventory().setItem(0, new ItemStack(Items.MACE));
+        bot.getInventory().setItem(10, new ItemStack(Items.ELYTRA)); // carried, not worn
+        bot.getInventory().setSelectedSlot(0);
+        ctx.runAtTickTime(6, () -> CombatAiMod.bots().attachDirect(bot, p[1], Discipline.MACE, "elytra_takeoff"));
+        ctx.runAtTickTime(40, () -> System.out.println("[combatai-takeoff t=40] gliding=" + bot.isFallFlying() + " y=" + bot.getY() + " " + CombatAiMod.bots().describeDirect(bot)));
+        ctx.succeedWhen(() -> ctx.assertTrue(bot.isFallFlying(), "bot never started gliding: " + CombatAiMod.bots().describeDirect(bot)));
+    }
+
+    private void glidingStrike(GameTestHelper ctx, String technique, boolean targetShielding) {
+        ServerPlayer[] p = pair(ctx, 30.0, 60.0);
+        ServerPlayer bot = p[0], target = p[1];
+        bot.getInventory().setItem(0, new ItemStack(Items.NETHERITE_SWORD));
+        bot.getInventory().setItem(1, new ItemStack(Items.MACE));
+        bot.getInventory().setSelectedSlot(1);
+        wearElytra(bot);
+        bot.setYRot(-90f);      // face +X, toward the target
+        bot.setXRot(35f);
+        if (targetShielding) {
+            target.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+            target.setYRot(-90f);   // faces +X, AWAY from the incoming bot: the bot comes from behind
+            target.setYHeadRot(-90f);
+            ctx.onEachTick(() -> target.startUsingItem(InteractionHand.OFF_HAND));
+        }
+        final float start = target.getHealth();
+        ctx.runAtTickTime(3, () -> bot.startFallFlying());
+        ctx.runAtTickTime(14, () -> CombatAiMod.bots().attachDirect(bot, target, Discipline.MACE, technique));
+        for (int t : new int[]{20, 30, 40}) {
+            ctx.runAtTickTime(t, () -> System.out.println("[combatai-" + technique + " t=" + t + "] gliding=" + bot.isFallFlying()
+                    + " pos=(" + (int) bot.getX() + "," + (int) bot.getY() + "," + (int) bot.getZ() + ") targetHp=" + target.getHealth()
+                    + " blocking=" + target.isBlocking() + " " + CombatAiMod.bots().describeDirect(bot)));
+        }
+        ctx.succeedWhen(() -> ctx.assertTrue(target.getHealth() < start - 3.0f, technique + " never landed: " + CombatAiMod.bots().describeDirect(bot)));
+    }
+
+    @GameTest(maxTicks = 400)
+    public void elytraDiveBombHitsAnOpenOpponent(GameTestHelper ctx) { glidingStrike(ctx, "elytra_dive_bomb", false); }
+
+    @GameTest(maxTicks = 400)
+    public void elytraBackstabHitsAShieldingOpponentFromBehind(GameTestHelper ctx) { glidingStrike(ctx, "elytra_backstab", true); }
+
+    @GameTest(maxTicks = 300)
+    public void alienLaunchRocketsBackUp(GameTestHelper ctx) {
+        ServerPlayer[] p = pair(ctx, 40.0, 30.0);
+        ServerPlayer bot = p[0];
+        bot.getInventory().setItem(0, new ItemStack(Items.MACE));
+        bot.getInventory().setItem(4, new ItemStack(Items.WIND_CHARGE, 8));
+        bot.getInventory().setSelectedSlot(0);
+        wearElytra(bot);
+        bot.setXRot(90f);
+        ctx.runAtTickTime(3, () -> bot.startFallFlying());
+        ctx.runAtTickTime(8, () -> CombatAiMod.bots().attachDirect(bot, p[1], Discipline.MACE, "alien_launch"));
+        for (int t : new int[]{20, 35, 50, 70}) {
+            ctx.runAtTickTime(t, () -> System.out.println("[combatai-alien t=" + t + "] gliding=" + bot.isFallFlying() + " y=" + bot.getY()
+                    + " pitch=" + bot.getXRot() + " " + CombatAiMod.bots().describeDirect(bot)));
+        }
+        ctx.succeedWhen(() -> ctx.assertTrue(CombatAiMod.bots().describeDirect(bot).contains("alien_launch SUCCEEDED"),
+                "alien launch did not finish: " + CombatAiMod.bots().describeDirect(bot)));
+    }
 }

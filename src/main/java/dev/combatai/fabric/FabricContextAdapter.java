@@ -78,6 +78,7 @@ public final class FabricContextAdapter {
             if (chest.getMaxDamage() > 0) b.elytraDurability(1.0 - (double) chest.getDamageValue() / chest.getMaxDamage());
         }
 
+        if (scan.elytraInInventory()) b.equip(Equip.ELYTRA); // worn or carried: the takeoff equips it
         if (scan.breach()) b.equip(Equip.BREACH_MACE);
         if (scan.density()) b.equip(Equip.DENSITY_MACE);
         if (scan.lunge()) b.equip(Equip.SPEAR_LUNGE);

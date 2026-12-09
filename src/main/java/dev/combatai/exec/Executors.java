@@ -29,7 +29,10 @@ public final class Executors {
             case "breach_swap" -> new AttributeSwap(hb, "breach_swap", true);
             case "mace_smash" -> new PlainSmash(hb);
             case "wind_charge_launch" -> new WindChargeLaunch(hb);
-            case "elytra_dive_bomb" -> new DiveBomb(hb);
+            case "elytra_dive_bomb" -> new DiveBomb(hb, false);
+            case "elytra_backstab" -> new DiveBomb(hb, true);
+            case "elytra_takeoff" -> new ElytraTakeoff();
+            case "alien_launch" -> new AlienLaunch(hb);
             case "totem_reequip" -> new TotemReequip(hb);
             case "jump_reset" -> new JumpReset();
             case "sprint_reset_hit" -> new SprintCombo(hb);
@@ -221,26 +224,84 @@ public final class Executors {
         private enum S { APPROACH, ARMED, SWUNG }
         private S s = S.APPROACH;
         private final Hotbar hb;
-        DiveBomb(Hotbar hb) { super("elytra_dive_bomb"); this.hb = hb; }
+        private final boolean backstab;
+        DiveBomb(Hotbar hb, boolean backstab) { super(backstab ? "elytra_backstab" : "elytra_dive_bomb"); this.hb = hb; this.backstab = backstab; }
 
         @Override ControlFrame step(CombatContext ctx, Observation obs) {
+            LookTarget aim = backstab ? LookTarget.OPPONENT_BACK_OF_FEET : LookTarget.OPPONENT_FEET;
             if (s == S.SWUNG) {
                 status = obs.lastAttackHit() ? Status.SUCCEEDED : Status.FAILED;
-                detail = obs.lastAttackHit() ? "dive bomb landed" : "dive bomb missed";
+                detail = obs.lastAttackHit() ? (backstab ? "backstab landed" : "dive bomb landed") : "missed";
                 return ControlFrame.IDLE;
             }
-            if (ctx.opponentShielding) return abort("opponent is shielding: use a backstab instead");
+            if (!backstab && ctx.opponentShielding) return abort("opponent is shielding: use a backstab instead");
+            if (backstab && !ctx.opponentShielding) return abort("opponent is not shielding: a plain dive bomb is enough");
             int mace = hb.maceFor(ctx.fallDistance);
             if (mace < 0) return abort("no mace on the hotbar");
             if (s == S.APPROACH) {
                 if (!ctx.in(Env.GLIDING)) return abort("not gliding");
-                if (ctx.distance > UNEQUIP_DISTANCE) return ControlFrame.builder().look(LookTarget.OPPONENT_FEET).forward().build();
+                if (ctx.distance > UNEQUIP_DISTANCE) return ControlFrame.builder().look(aim).forward().build();
                 s = S.ARMED;
-                return ControlFrame.builder().look(LookTarget.OPPONENT_FEET).chest(ChestAction.EQUIP_CHESTPLATE).select(mace).build();
+                return ControlFrame.builder().look(aim).chest(ChestAction.EQUIP_CHESTPLATE).select(mace).build();
             }
-            if (ctx.distance > REACH) return ControlFrame.builder().look(LookTarget.OPPONENT_FEET).select(mace).build();
+            if (ctx.distance > REACH) return ControlFrame.builder().look(aim).select(mace).build();
             s = S.SWUNG;
-            return ControlFrame.builder().look(LookTarget.OPPONENT_FEET).select(mace).attack().build();
+            return ControlFrame.builder().look(aim).select(mace).attack().build();
+        }
+    }
+
+    /** Equip the elytra, jump, then start gliding. Succeeds once the bot is actually flying. */
+    static final class ElytraTakeoff extends Base {
+        private int phase;
+        ElytraTakeoff() { super("elytra_takeoff"); }
+
+        @Override ControlFrame step(CombatContext ctx, Observation obs) {
+            if (ctx.in(Env.GLIDING)) { status = Status.SUCCEEDED; detail = "gliding"; return ControlFrame.IDLE; }
+            if (!ctx.has(Equip.ELYTRA)) return abort("no elytra");
+            if (phase == 0) {
+                phase = 1;
+                ControlFrame.Builder b = ControlFrame.builder().look(LookTarget.OPPONENT_BODY).chest(ChestAction.EQUIP_ELYTRA);
+                if (ctx.in(Env.ON_GROUND)) b.jump();
+                return b.build();
+            }
+            if (ctx.in(Env.AIRBORNE) && !ctx.in(Env.ON_GROUND)) return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).glide().build();
+            if (ticks > 40) return fail("never got airborne");
+            return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).build();
+        }
+    }
+
+    /**
+     * Alien launch: dive at the ground, fire a wind charge straight down just above it, then pitch up and keep
+     * jumping to rocket back into the air. Succeeds if the bot is still gliding afterwards.
+     */
+    static final class AlienLaunch extends Base {
+        private enum S { DIVE, BOOST, UP }
+        private S s = S.DIVE;
+        private int upTicks;
+        private final Hotbar hb;
+        /** ESTIMATE: fire the charge this many blocks above the ground. */
+        static final double FIRE_HEIGHT = 5.0;
+        AlienLaunch(Hotbar hb) { super("alien_launch"); this.hb = hb; }
+
+        @Override ControlFrame step(CombatContext ctx, Observation obs) {
+            switch (s) {
+                case DIVE -> {
+                    if (!ctx.in(Env.GLIDING)) return abort("not gliding");
+                    if (!hb.has(SlotRole.WIND_CHARGE) || !ctx.has(Item.WIND_CHARGE)) return abort("no wind charge");
+                    ControlFrame.Builder b = ControlFrame.builder().look(LookTarget.STRAIGHT_DOWN).select(hb.slot(SlotRole.WIND_CHARGE));
+                    if (ctx.heightAboveGround > FIRE_HEIGHT || obs.pitch() < 70.0) return b.build();
+                    s = S.BOOST;
+                    return b.use().build();
+                }
+                case BOOST -> { s = S.UP; return ControlFrame.builder().look(LookTarget.KEEP).pitch(-30.0).jump().build(); }
+                default -> {
+                    upTicks++;
+                    if (upTicks < 8) return ControlFrame.builder().look(LookTarget.KEEP).pitch(-30.0).jump().build();
+                    status = ctx.in(Env.GLIDING) ? Status.SUCCEEDED : Status.FAILED;
+                    detail = ctx.in(Env.GLIDING) ? "launched and still gliding" : "lost the glide";
+                    return ControlFrame.IDLE;
+                }
+            }
         }
     }
 

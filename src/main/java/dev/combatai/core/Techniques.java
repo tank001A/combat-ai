@@ -234,6 +234,14 @@ public final class Techniques {
                 .requires("elytra allowed by rules", c -> c.rules.elytraAllowed())
                 .requires("within 6 blocks of the ground", c -> c.heightAboveGround <= 6.0)
                 .relevance(c -> c.has(Item.WIND_CHARGE) ? 0.5 : 1.0).build());
+        l.add(Technique.builder("elytra_takeoff", EQUIPMENT)
+                .skills(Skill.ELYTRA_CONTROL, Skill.AERIAL_COMBAT, Skill.EQUIPMENT_MANAGEMENT)
+                .utility(0.40).risk(0.30).affinity(MACE, SMP, DIAMOND_SMP)
+                .requires("elytra available", c -> c.has(Equip.ELYTRA))
+                .requires("elytra allowed by rules", c -> c.rules.elytraAllowed())
+                .requires("not already gliding", c -> !c.in(Env.GLIDING))
+                .requires("opponent at least 8 blocks away", c -> c.distance >= 8.0)
+                .relevance(c -> Technique.clamp(c.distance / 20.0, 0.2, 1.0)).build());
         l.add(Technique.builder("elytra_preservation", EQUIPMENT)
                 .skills(Skill.ELYTRA_CONTROL, Skill.EQUIPMENT_MANAGEMENT, Skill.RESOURCE_MANAGEMENT)
                 .utility(0.50).risk(0.20).affinity(MACE, SMP, DIAMOND_SMP)
