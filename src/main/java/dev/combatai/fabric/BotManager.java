@@ -59,9 +59,6 @@ public final class BotManager {
         bots.put(key, a);
     }
 
-    /** Remove every directly attached (test) bot so tests do not influence each other. */
-    public void clearDirect() { bots.values().removeIf(a -> a.direct != null); }
-
     public boolean detach(String name) { return bots.remove(name) != null; }
 
     public List<String> describe() {
@@ -74,6 +71,7 @@ public final class BotManager {
     public void tick(MinecraftServer server) {
         long now = server.getTickCount();
         for (Attached a : bots.values()) {
+            if (a.direct != null && a.direct.isRemoved()) { bots.remove(a.name); continue; } // test bot cleaned up by the harness
             ServerPlayer bot = a.direct != null ? a.direct : server.getPlayerList().getPlayerByName(a.name);
             if (bot == null || !bot.isAlive()) continue;
             LivingEntity target = a.fixedTarget != null ? a.fixedTarget : nearestTarget(server, bot);
