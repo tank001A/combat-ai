@@ -426,6 +426,8 @@ public final class Executors {
             if (ticks > 5) status = Status.SUCCEEDED;
             ControlFrame.Builder b = ControlFrame.builder().look(LookTarget.OPPONENT_BODY);
             if (ctx.distance > MELEE_REACH) b.forward().sprint(); // re-engage
+            // A fighter always swings when the cooldown is ready and the opponent is in reach, even mid-air.
+            else if (obs.attackReady() && ctx.weapon.melee() && ctx.weapon != Weapon.FIST && !ctx.opponentShielding) b.attack();
             return b.build();
         }
     }

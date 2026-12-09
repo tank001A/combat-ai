@@ -285,7 +285,12 @@ public final class ExecutorTests {
             ControlFrame f = tt.next(knocked, Observation.at(0));
             check("E19a Knocked back and airborne: the fallback closes the distance instead of standing still", f.forward() && f.sprint() && f.look() == LookTarget.OPPONENT_BODY, "");
             ControlFrame close = make("track_target", hotbar()).next(CombatContext.builder(Discipline.NETHERITE_POT).weapon(Weapon.SWORD).env(Env.AIRBORNE).distance(2.0).opponent("o").build(), Observation.at(0));
-            check("E19b Already in range: it only keeps facing the target", !close.forward(), "");
+            check("E19b Already in range: it only keeps facing the target (cooldown not ready)", !close.forward() && !make("track_target", hotbar())
+                    .next(CombatContext.builder(Discipline.NETHERITE_POT).weapon(Weapon.SWORD).env(Env.AIRBORNE).distance(2.0).opponent("o").build(), Observation.at(0).ready(false)).attack(), "");
+            CombatContext inReach = CombatContext.builder(Discipline.NETHERITE_POT).weapon(Weapon.SWORD).env(Env.AIRBORNE).distance(2.0).opponent("o").build();
+            check("E19c In reach with the cooldown ready it swings, even airborne", make("track_target", hotbar()).next(inReach, Observation.at(0).ready(true)).attack(), "");
+            check("E19d It does not swing into a raised shield", !make("track_target", hotbar()).next(CombatContext.builder(Discipline.NETHERITE_POT).weapon(Weapon.SWORD)
+                    .env(Env.AIRBORNE).distance(2.0).opponentShielding(true).opponent("o").build(), Observation.at(0).ready(true)).attack(), "");
         }
 
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
