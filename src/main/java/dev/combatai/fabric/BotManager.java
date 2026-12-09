@@ -37,6 +37,7 @@ public final class BotManager {
         double hpBefore;
         String lastDebug = "no tick yet";
         float prevHealth = -1f;
+        double peakY = Double.NaN; // highest point since last on the ground: fake players never get packet-driven fall distance
         int swings, hits, hitReactions, connects;
         final java.util.Random rng = new java.util.Random();
         final java.util.Map<String, Integer> techTicks = new java.util.TreeMap<>();
@@ -120,7 +121,10 @@ public final class BotManager {
             boolean justHit = a.prevHealth >= 0f && bot.getHealth() < a.prevHealth - 0.01f;
             a.prevHealth = bot.getHealth();
             if (obs.lastAttackHit()) a.hits++;
-            CombatContext ctx = FabricContextAdapter.build(bot, target, a.discipline, now, a.scan, justHit);
+            double y = bot.getY();
+            a.peakY = (bot.onGround() || Double.isNaN(a.peakY)) ? y : Math.max(a.peakY, y);
+            double fall = bot.onGround() ? 0.0 : Math.max(0.0, a.peakY - y);
+            CombatContext ctx = FabricContextAdapter.build(bot, target, a.discipline, now, a.scan, justHit, fall);
             ControlFrame frame = a.controller.tick(ctx, obs);
             a.lastDebug = String.format("scale=%.2f gm=%s slot=%d ground=%s airborne=%s dist=%.2f fall=%.2f ready=%s weapon=%s avail=%s equip=%s skipped=%s frame[sel=%d atk=%s look=%s]",
                     bot.getAttackStrengthScale(0.5F), bot.gameMode.getGameModeForPlayer(), obs.currentSlot(), ctx.in(dev.combatai.core.Env.ON_GROUND), ctx.in(dev.combatai.core.Env.AIRBORNE), ctx.distance, ctx.fallDistance,

@@ -173,14 +173,14 @@ public class CombatAiGameTest {
         final double[] startY = {Double.NaN};
         ctx.runAtTickTime(5, () -> startY[0] = bot.getY());
         ctx.runAtTickTime(60, () -> System.out.println("[combatai-wind] y=" + bot.getY() + " start=" + startY[0] + " " + CombatAiMod.bots().describeDirect(bot)));
-        CombatAiMod.bots().attachDirect(bot, p[1], Discipline.MACE, "wind_charge_launch");
+        ctx.runAtTickTime(6, () -> CombatAiMod.bots().attachDirect(bot, p[1], Discipline.MACE, "wind_charge_launch"));
         ctx.succeedWhen(() -> ctx.assertTrue(!Double.isNaN(startY[0]) && bot.getY() > startY[0] + 1.5,
                 "bot never gained height: " + CombatAiMod.bots().describeDirect(bot)));
     }
 
-    @GameTest(maxTicks = 300)
+    @GameTest(maxTicks = 400)
     public void densitySwapSmashHitsFromAHeight(GameTestHelper ctx) {
-        ServerPlayer[] p = pair(ctx, 0.6, 45.0);
+        ServerPlayer[] p = pair(ctx, 0.6, 100.0);
         ServerPlayer bot = p[0], target = p[1];
         bot.getInventory().setItem(0, new ItemStack(Items.NETHERITE_SWORD));
         bot.getInventory().setItem(1, new ItemStack(Items.MACE));
@@ -188,7 +188,7 @@ public class CombatAiGameTest {
         bot.setXRot(90f);
         final float[] start = {target.getHealth()};
         ctx.runAtTickTime(40, () -> System.out.println("[combatai-smash t=40] botY=" + bot.getY() + " fall=" + bot.fallDistance + " targetHp=" + target.getHealth() + " " + CombatAiMod.bots().describeDirect(bot)));
-        ctx.runAtTickTime(1, () -> CombatAiMod.bots().attachDirect(bot, target, Discipline.MACE, "density_swap_smash"));
+        ctx.runAtTickTime(14, () -> CombatAiMod.bots().attachDirect(bot, target, Discipline.MACE, "density_swap_smash"));
         ctx.succeedWhen(() -> ctx.assertTrue(target.getHealth() < start[0] - 6.0f,
                 "the swap smash never landed: " + CombatAiMod.bots().describeDirect(bot)));
     }
