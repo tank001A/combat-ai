@@ -310,7 +310,7 @@ public final class ExecutorTests {
                 novice += Math.abs(AimModel.wrap(AimModel.step(0, 0, 0, 0, 0.0, r).yaw()));
                 expert += Math.abs(AimModel.wrap(AimModel.step(0, 0, 0, 0, 1.0, r).yaw()));
             }
-            check("E20e Aim error shrinks a lot with proficiency", novice / 4000 > 3 * (expert / 4000) && expert / 4000 < 1.0,
+            check("E20e Aim error shrinks a lot with proficiency", novice / 4000 > 3 * (expert / 4000) && expert / 4000 < 2.0,
                     String.format("novice %.2f deg, expert %.2f deg", novice / 4000, expert / 4000));
             check("E20f Pitch stays within +-90", Math.abs(AimModel.step(0, 89, 0, 200, 0.0, r).pitch()) <= 90.0, "");
             UniversalCombatBrain b = new UniversalCombatBrain();

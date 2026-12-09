@@ -16,8 +16,11 @@ public final class AimModel {
     /** ESTIMATE: degrees per tick the bot can turn: 12 (novice) to 40 (expert). */
     public static double maxTurnPerTick(double proficiency) { return 12.0 + 28.0 * clamp01(proficiency); }
 
-    /** ESTIMATE: standard deviation of aim error in degrees: 4.0 (novice) down to 0.4 (expert). */
-    public static double noiseSigma(double proficiency) { return 4.0 - 3.6 * clamp01(proficiency); }
+    /**
+     * ESTIMATE: standard deviation of aim error in degrees: 10 (novice) down to 1.5 (expert). A player hitbox has an angular
+     * half-width of roughly 9 degrees at 2.5 blocks, so a novice misses a good share of swings and an expert almost never does.
+     */
+    public static double noiseSigma(double proficiency) { return 10.0 - 8.5 * clamp01(proficiency); }
 
     /** Vanilla convention: yaw 0 faces +Z, increases clockwise; pitch +90 is straight down. */
     public static double yawTo(double dx, double dz) { return Math.toDegrees(Math.atan2(dz, dx)) - 90.0; }

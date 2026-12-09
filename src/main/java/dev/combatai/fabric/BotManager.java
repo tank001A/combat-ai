@@ -132,7 +132,7 @@ public final class BotManager {
                 a.attackPending = connected; // only a connected swing can have hurt the target
                 a.swings++;
                 if (connected) a.connects++;
-                a.brain.practice(dev.combatai.core.Skill.AIM_TRACKING, connected ? 1.0 : 0.5); // aim improves with every swing, misses teach too
+                a.brain.practice(dev.combatai.core.Skill.AIM_TRACKING, connected ? 0.25 : 0.12); // slow improvement per swing; misses teach too
             }
             String running = a.controller.activeTechnique();
             if (running != null) a.techTicks.merge(running, 1, Integer::sum);
