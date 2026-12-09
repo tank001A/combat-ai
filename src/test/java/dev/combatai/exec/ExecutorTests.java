@@ -337,6 +337,20 @@ public final class ExecutorTests {
                     String.format("miss rates: skill0=%.1f%% skill0.35=%.1f%% skill1=%.1f%%", 100 * rate[0], 100 * rate[1], 100 * rate[2]));
         }
 
+        // ---- executors wait for a fall that is still building, but refuse on the ground
+        {
+            CombatContext starting = air().fallDistance(0.2).build();
+            TechniqueExecutor ds = make("density_swap_smash", hotbar());
+            ControlFrame w = ds.next(starting, Observation.at(0));
+            check("E22a Airborne with only a small fall so far: the swap smash waits instead of aborting", ds.status() == Status.RUNNING && !w.attack(), ds.status() + "");
+            TechniqueExecutor gr = make("density_swap_smash", hotbar());
+            gr.next(ground().build(), Observation.at(0));
+            check("E22b On the ground it still aborts", gr.status() == Status.ABORTED, "");
+            TechniqueExecutor st = make("stun_slam", hotbar());
+            st.next(air().opponentShielding(true).fallDistance(0.2).build(), Observation.at(1));
+            check("E22c Stun slam also waits while the fall builds", st.status() == Status.RUNNING, st.status() + "");
+        }
+
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);
     }

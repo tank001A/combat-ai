@@ -86,7 +86,10 @@ public final class Executors {
                     if (!hb.has(SlotRole.AXE) || hb.maceFor(ctx.fallDistance) < 0) return abort("needs an axe and a mace on the hotbar");
                     if (!hb.axeAfterMace()) return abort("axe must be bound after the mace (tick lockout)");
                     if (!ctx.opponentShielding) return abort("opponent is not shielding");
-                    if (ctx.fallDistance < MaceRules.MIN_SMASH_FALL) return abort("not falling far enough");
+                    if (ctx.fallDistance < MaceRules.MIN_SMASH_FALL) {
+                        if (ctx.in(Env.ON_GROUND)) return abort("not falling far enough");
+                        return ControlFrame.builder().look(LookTarget.OPPONENT_HEAD).build(); // airborne: wait for the fall to build
+                    }
                     if (ctx.distance > REACH) return ControlFrame.builder().look(LookTarget.OPPONENT_HEAD).build();
                     s = S.AXE_SENT;
                     return ControlFrame.builder().look(LookTarget.OPPONENT_HEAD).select(hb.slot(SlotRole.AXE)).attack().build();
@@ -130,7 +133,10 @@ public final class Executors {
                     if (!hb.has(SlotRole.SWORD) || maceSlot(ctx) < 0) return abort("needs a sword and a mace on the hotbar");
                     if (ctx.opponentShielding) return abort("opponent is shielding");
                     if (ground && !ctx.in(Env.ON_GROUND)) return abort("breach swap is a ground technique");
-                    if (!ground && ctx.fallDistance < MaceRules.MIN_SMASH_FALL) return abort("not falling far enough");
+                    if (!ground && ctx.fallDistance < MaceRules.MIN_SMASH_FALL) {
+                        if (ctx.in(Env.ON_GROUND)) return abort("not falling far enough");
+                        return ControlFrame.builder().look(LookTarget.OPPONENT_FEET).build(); // airborne: wait for the fall to build
+                    }
                     if (obs.currentSlot() != hb.slot(SlotRole.SWORD))
                         return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).select(hb.slot(SlotRole.SWORD)).build();
                     if (ctx.distance > REACH || !obs.attackReady())
