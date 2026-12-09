@@ -74,6 +74,13 @@ public final class BotManager {
 
     public boolean detach(String name) { return bots.remove(name) != null; }
 
+    /** One-line stats for a single directly attached bot (used by tests). */
+    public String describeDirect(ServerPlayer bot) {
+        Attached a = bots.get("direct:" + bot.getUUID());
+        return a == null ? "not attached" : "doing " + a.controller.activeTechnique() + " hits=" + a.hits + " swings=" + a.swings
+                + " jumpResets=" + a.hitReactions + " techTicks=" + a.techTicks;
+    }
+
     public List<String> describe() {
         List<String> out = new ArrayList<>();
         for (Attached a : bots.values())

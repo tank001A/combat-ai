@@ -83,7 +83,12 @@ public class CombatAiGameTest {
 
     /** Two sword bots fight each other: first test where the bot gets hit back. Logs how each one behaved. */
     @GameTest(maxTicks = 600)
-    public void twoSwordBotsDuel(GameTestHelper ctx) {
+    public void twoSwordBotsDuel(GameTestHelper ctx) { duel(ctx, 4.0, "close"); }
+
+    @GameTest(maxTicks = 600)
+    public void twoSwordBotsDuelFromFarther(GameTestHelper ctx) { duel(ctx, 8.0, "far"); }
+
+    private void duel(GameTestHelper ctx, double spacing, String label) {
         for (int x = -10; x <= 10; x++)
             for (int z = -10; z <= 10; z++) ctx.setBlock(x, 0, z, Blocks.STONE);
 
@@ -93,7 +98,7 @@ public class CombatAiGameTest {
         b.setGameMode(GameType.SURVIVAL);
         Vec3 base = ctx.absoluteVec(new Vec3(0.5, 1.0, 0.5));
         a.snapTo(base.x, base.y, base.z);
-        b.snapTo(base.x + 4.0, base.y, base.z);
+        b.snapTo(base.x + spacing, base.y, base.z);
         a.getInventory().setItem(0, new ItemStack(Items.NETHERITE_SWORD));
         b.getInventory().setItem(0, new ItemStack(Items.NETHERITE_SWORD));
         a.getInventory().setSelectedSlot(0);
@@ -101,8 +106,8 @@ public class CombatAiGameTest {
 
         ctx.onEachTick(() -> { a.doTick(); b.doTick(); });
         for (int t : new int[]{60, 100, 140, 200, 300, 450}) {
-            ctx.runAtTickTime(t, () -> System.out.println("[combatai-duel t=" + t + "] hpA=" + a.getHealth() + " hpB=" + b.getHealth()
-                    + " | " + CombatAiMod.bots().describe()));
+            ctx.runAtTickTime(t, () -> System.out.println("[combatai-duel " + label + " t=" + t + "] hpA=" + a.getHealth() + " hpB=" + b.getHealth()
+                    + " || A: " + CombatAiMod.bots().describeDirect(a) + " || B: " + CombatAiMod.bots().describeDirect(b)));
         }
         CombatAiMod.bots().attachDirect(a, b, Discipline.NETHERITE_POT);
         CombatAiMod.bots().attachDirect(b, a, Discipline.NETHERITE_POT);
@@ -111,7 +116,8 @@ public class CombatAiGameTest {
             boolean done = a.getHealth() <= 4.0f || b.getHealth() <= 4.0f;
             if (done && !logged[0]) {
                 logged[0] = true;
-                System.out.println("[combatai-duel END] hpA=" + a.getHealth() + " hpB=" + b.getHealth() + " | " + CombatAiMod.bots().describe());
+                System.out.println("[combatai-duel " + label + " END] hpA=" + a.getHealth() + " hpB=" + b.getHealth()
+                        + " || A: " + CombatAiMod.bots().describeDirect(a) + " || B: " + CombatAiMod.bots().describeDirect(b));
             }
             ctx.assertTrue(done, "nobody took three hits");
         });

@@ -278,6 +278,16 @@ public final class ExecutorTests {
                     "was " + before + ", jump=" + reaction.jump());
         }
 
+        // ---- re-engage fallback
+        {
+            TechniqueExecutor tt = make("track_target", hotbar());
+            CombatContext knocked = CombatContext.builder(Discipline.NETHERITE_POT).weapon(Weapon.SWORD).env(Env.AIRBORNE).distance(6.0).opponent("o").build();
+            ControlFrame f = tt.next(knocked, Observation.at(0));
+            check("E19a Knocked back and airborne: the fallback closes the distance instead of standing still", f.forward() && f.sprint() && f.look() == LookTarget.OPPONENT_BODY, "");
+            ControlFrame close = make("track_target", hotbar()).next(CombatContext.builder(Discipline.NETHERITE_POT).weapon(Weapon.SWORD).env(Env.AIRBORNE).distance(2.0).opponent("o").build(), Observation.at(0));
+            check("E19b Already in range: it only keeps facing the target", !close.forward(), "");
+        }
+
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);
     }

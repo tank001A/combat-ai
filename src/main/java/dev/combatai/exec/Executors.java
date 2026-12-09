@@ -418,12 +418,15 @@ public final class Executors {
         }
     }
 
+    /** Fallback: face the opponent and close the distance (works in the air too, e.g. after being knocked back). */
     static final class TrackTarget extends Base {
         TrackTarget() { super("track_target"); }
         @Override public boolean reportsOutcome() { return false; }
         @Override ControlFrame step(CombatContext ctx, Observation obs) {
             if (ticks > 5) status = Status.SUCCEEDED;
-            return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).build();
+            ControlFrame.Builder b = ControlFrame.builder().look(LookTarget.OPPONENT_BODY);
+            if (ctx.distance > MELEE_REACH) b.forward().sprint(); // re-engage
+            return b.build();
         }
     }
 }
