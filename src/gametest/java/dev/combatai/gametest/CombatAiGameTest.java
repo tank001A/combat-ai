@@ -83,10 +83,10 @@ public class CombatAiGameTest {
     }
 
     /** Two sword bots fight each other: first test where the bot gets hit back. Logs how each one behaved. */
-    @GameTest(maxTicks = 600)
+    @GameTest(maxTicks = 900)
     public void twoSwordBotsDuel(GameTestHelper ctx) { duel(ctx, 4.0, "close"); }
 
-    @GameTest(maxTicks = 600)
+    @GameTest(maxTicks = 900)
     public void twoSwordBotsDuelFromFarther(GameTestHelper ctx) { duel(ctx, 8.0, "far"); }
 
     /** Full unenchanted netherite armor, so fights last several exchanges instead of two hits. */

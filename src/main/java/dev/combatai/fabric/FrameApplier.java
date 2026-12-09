@@ -1,14 +1,16 @@
 package dev.combatai.fabric;
 
+import dev.combatai.exec.AimModel;
 import dev.combatai.exec.ChestAction;
 import dev.combatai.exec.ControlFrame;
-import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.Random;
 
 /**
  * Applies one {@link ControlFrame} to a server-side player entity (e.g. a Carpet fake player).
@@ -17,7 +19,12 @@ import net.minecraft.world.phys.Vec3;
 public final class FrameApplier {
     private FrameApplier() { }
 
-    public static void apply(ServerPlayer bot, LivingEntity target, ControlFrame f) {
+    /**
+     * @param aimSkill AIM_TRACKING proficiency (0..1): limits turn speed and sets aim error
+     * @param reach    melee reach in blocks for the held weapon (3.0, spear 4.5)
+     * @return true when an attack was made AND the crosshair ray actually hit the opponent's hitbox
+     */
+    public static boolean apply(ServerPlayer bot, LivingEntity target, ControlFrame f, double aimSkill, double reach, Random rng) {
         if (f.selectSlot() >= 0) bot.getInventory().setSelectedSlot(f.selectSlot());
 
         switch (f.chest()) {
@@ -33,7 +40,7 @@ public final class FrameApplier {
             bot.setItemInHand(InteractionHand.OFF_HAND, main);
         }
 
-        aim(bot, target, f);
+        aim(bot, target, f, aimSkill, rng);
 
         float forward = f.forward() ? 1f : (f.back() ? -1f : 0f);
         float strafe = f.left() ? 1f : (f.right() ? -1f : 0f);
@@ -46,15 +53,27 @@ public final class FrameApplier {
         if (f.use()) {
             bot.gameMode.useItem(bot, bot.level(), bot.getItemInHand(InteractionHand.MAIN_HAND), InteractionHand.MAIN_HAND);
         }
+        boolean connected = false;
         if (f.attack()) {
-            bot.attack(target); // arm-swing animation is cosmetic and its signature changed in 26.x; TODO
+            // A swing only lands if the crosshair ray crosses the target's hitbox within reach; a miss still burns the cooldown.
+            Vec3 eye = bot.getEyePosition();
+            Vec3 look = bot.getViewVector(1.0F);
+            Vec3 end = eye.add(look.x * reach, look.y * reach, look.z * reach);
+            if (target.getBoundingBox().inflate(0.1).clip(eye, end).isPresent()) {
+                bot.attack(target); // arm-swing animation is cosmetic and its signature changed in 26.x; TODO
+                connected = true;
+            } else {
+                bot.resetAttackStrengthTicker();
+            }
         }
+        return connected;
     }
 
-    private static void aim(ServerPlayer bot, LivingEntity target, ControlFrame f) {
+    private static void aim(ServerPlayer bot, LivingEntity target, ControlFrame f, double aimSkill, Random rng) {
+        double desYaw = bot.getYRot(), desPitch = bot.getXRot();
         switch (f.look()) {
-            case KEEP -> { }
-            case STRAIGHT_DOWN -> bot.setXRot(90f);
+            case KEEP -> { if (f.pitchOverride() == null) return; }
+            case STRAIGHT_DOWN -> desPitch = 90.0;
             default -> {
                 double x = target.getX(), z = target.getZ(), y;
                 switch (f.look()) {
@@ -68,10 +87,15 @@ public final class FrameApplier {
                     }
                     default -> y = target.getY() + target.getBbHeight() * 0.5;
                 }
-                bot.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(x, y, z));
+                double dx = x - bot.getX(), dy = y - bot.getEyeY(), dz = z - bot.getZ();
+                desYaw = AimModel.yawTo(dx, dz);
+                desPitch = AimModel.pitchTo(dx, dy, dz);
             }
         }
-        if (f.pitchOverride() != null) bot.setXRot(f.pitchOverride().floatValue());
+        if (f.pitchOverride() != null) desPitch = f.pitchOverride();
+        AimModel.Rotation r = AimModel.step(bot.getYRot(), bot.getXRot(), desYaw, desPitch, aimSkill, rng);
+        bot.setYRot((float) r.yaw());
+        bot.setXRot((float) r.pitch());
         bot.setYHeadRot(bot.getYRot());
     }
 

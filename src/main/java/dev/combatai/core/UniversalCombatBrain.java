@@ -90,6 +90,9 @@ public final class UniversalCombatBrain {
         return new Decision(best.technique(), best.score(), List.copyOf(ranked), rejected);
     }
 
+    /** Direct practice signal for skills that are not tied to one technique (e.g. aim after each swing). */
+    public void practice(Skill skill, double amount) { proficiency.learn(skill, amount); }
+
     /** Observe the outcome and update shared knowledge (spec 28.8 final steps). */
     public void report(Outcome o) {
         Technique t = library.get(o.techniqueId());

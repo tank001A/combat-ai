@@ -37,7 +37,8 @@ public final class BotManager {
         double hpBefore;
         String lastDebug = "no tick yet";
         float prevHealth = -1f;
-        int swings, hits, hitReactions;
+        int swings, hits, hitReactions, connects;
+        final java.util.Random rng = new java.util.Random();
         final java.util.Map<String, Integer> techTicks = new java.util.TreeMap<>();
         Attached(String name, Discipline d) { this.name = name; this.discipline = d; }
     }
@@ -78,13 +79,13 @@ public final class BotManager {
     public String describeDirect(ServerPlayer bot) {
         Attached a = bots.get("direct:" + bot.getUUID());
         return a == null ? "not attached" : "doing " + a.controller.activeTechnique() + " hits=" + a.hits + " swings=" + a.swings
-                + " jumpResets=" + a.hitReactions + " techTicks=" + a.techTicks;
+                + " connects=" + a.connects + " aim=" + String.format("%.2f", a.brain.proficiency().effective(dev.combatai.core.Skill.AIM_TRACKING)) + " jumpResets=" + a.hitReactions + " techTicks=" + a.techTicks;
     }
 
     public List<String> describe() {
         List<String> out = new ArrayList<>();
         for (Attached a : bots.values())
-            out.add(a.name + " [" + a.discipline + "] doing " + a.controller.activeTechnique() + " | hits=" + a.hits + " swings=" + a.swings + " jumpResets=" + a.hitReactions + " techTicks=" + a.techTicks + " | " + a.lastDebug);
+            out.add(a.name + " [" + a.discipline + "] doing " + a.controller.activeTechnique() + " | hits=" + a.hits + " swings=" + a.swings + " connects=" + a.connects + " aim=" + String.format("%.2f", a.brain.proficiency().effective(dev.combatai.core.Skill.AIM_TRACKING)) + " jumpResets=" + a.hitReactions + " techTicks=" + a.techTicks + " | " + a.lastDebug);
         return out;
     }
 
@@ -124,8 +125,15 @@ public final class BotManager {
 
             a.hpBefore = target.getHealth() + target.getAbsorptionAmount();
             a.wasBlocking = target.isBlocking();
-            FrameApplier.apply(bot, target, frame);
-            if (frame.attack()) { a.attackPending = true; a.swings++; }
+            double aimSkill = a.brain.proficiency().effective(dev.combatai.core.Skill.AIM_TRACKING);
+            double reach = Math.max(3.0, Math.min(ctx.weapon.reach(), dev.combatai.core.MaceRules.SPEAR_REACH));
+            boolean connected = FrameApplier.apply(bot, target, frame, aimSkill, reach, a.rng);
+            if (frame.attack()) {
+                a.attackPending = connected; // only a connected swing can have hurt the target
+                a.swings++;
+                if (connected) a.connects++;
+                a.brain.practice(dev.combatai.core.Skill.AIM_TRACKING, connected ? 1.0 : 0.5); // aim improves with every swing, misses teach too
+            }
             String running = a.controller.activeTechnique();
             if (running != null) a.techTicks.merge(running, 1, Integer::sum);
         }

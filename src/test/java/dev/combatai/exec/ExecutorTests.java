@@ -293,6 +293,32 @@ public final class ExecutorTests {
                     .env(Env.AIRBORNE).distance(2.0).opponentShielding(true).opponent("o").build(), Observation.at(0).ready(true)).attack(), "");
         }
 
+        // ---- aim model
+        {
+            java.util.Random r = new java.util.Random(5);
+            check("E20a Yaw/pitch math follows the vanilla convention",
+                    Math.abs(AimModel.yawTo(0, 5) - 0.0) < 1e-9 && Math.abs(AimModel.yawTo(-5, 0) - 90.0) < 1e-9
+                            && Math.abs(AimModel.pitchTo(0, -5, 5) - 45.0) < 1e-9 && Math.abs(AimModel.pitchTo(0, 5, 5) + 45.0) < 1e-9, "");
+            check("E20b Angle wrap-around takes the short way (359 -> 1 is +2, not -358)", Math.abs(AimModel.wrap(1 - 359) - 2.0) < 1e-9, "");
+            AimModel.Rotation one = AimModel.step(0, 0, 90, 0, 0.0, new java.util.Random(1));
+            check("E20c Turn speed is capped per tick (novice cannot snap 90 degrees)", Math.abs(one.yaw()) <= AimModel.maxTurnPerTick(0.0) + 1e-9, "turned " + one.yaw());
+            double yaw = 0, pitch = 0; int ticks = 0;
+            while (Math.abs(AimModel.wrap(90 - yaw)) > 8 && ticks < 40) { AimModel.Rotation n = AimModel.step(yaw, pitch, 90, 0, 0.5, r); yaw = n.yaw(); pitch = n.pitch(); ticks++; }
+            check("E20d It converges on a target 90 degrees away within a few ticks", ticks > 1 && ticks < 15, ticks + " ticks");
+            double novice = 0, expert = 0;
+            for (int i = 0; i < 4000; i++) {
+                novice += Math.abs(AimModel.wrap(AimModel.step(0, 0, 0, 0, 0.0, r).yaw()));
+                expert += Math.abs(AimModel.wrap(AimModel.step(0, 0, 0, 0, 1.0, r).yaw()));
+            }
+            check("E20e Aim error shrinks a lot with proficiency", novice / 4000 > 3 * (expert / 4000) && expert / 4000 < 1.0,
+                    String.format("novice %.2f deg, expert %.2f deg", novice / 4000, expert / 4000));
+            check("E20f Pitch stays within +-90", Math.abs(AimModel.step(0, 89, 0, 200, 0.0, r).pitch()) <= 90.0, "");
+            UniversalCombatBrain b = new UniversalCombatBrain();
+            double before = b.proficiency().mastery(Skill.AIM_TRACKING);
+            b.practice(Skill.AIM_TRACKING, 1.0);
+            check("E20g Practising aim raises the aim skill", b.proficiency().mastery(Skill.AIM_TRACKING) > before, "");
+        }
+
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);
     }
