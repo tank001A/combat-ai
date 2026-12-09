@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.item.Items;
@@ -88,6 +89,14 @@ public class CombatAiGameTest {
     @GameTest(maxTicks = 600)
     public void twoSwordBotsDuelFromFarther(GameTestHelper ctx) { duel(ctx, 8.0, "far"); }
 
+    /** Full unenchanted netherite armor, so fights last several exchanges instead of two hits. */
+    private static void armor(ServerPlayer p) {
+        p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.NETHERITE_HELMET));
+        p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.NETHERITE_CHESTPLATE));
+        p.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.NETHERITE_LEGGINGS));
+        p.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.NETHERITE_BOOTS));
+    }
+
     private void duel(GameTestHelper ctx, double spacing, String label) {
         for (int x = -10; x <= 10; x++)
             for (int z = -10; z <= 10; z++) ctx.setBlock(x, 0, z, Blocks.STONE);
@@ -101,11 +110,13 @@ public class CombatAiGameTest {
         b.snapTo(base.x + spacing, base.y, base.z);
         a.getInventory().setItem(0, new ItemStack(Items.NETHERITE_SWORD));
         b.getInventory().setItem(0, new ItemStack(Items.NETHERITE_SWORD));
+        armor(a);
+        armor(b);
         a.getInventory().setSelectedSlot(0);
         b.getInventory().setSelectedSlot(0);
 
         ctx.onEachTick(() -> { a.doTick(); b.doTick(); });
-        for (int t : new int[]{60, 100, 140, 200, 300, 450}) {
+        for (int t : new int[]{100, 200, 300, 450}) {
             ctx.runAtTickTime(t, () -> System.out.println("[combatai-duel " + label + " t=" + t + "] hpA=" + a.getHealth() + " hpB=" + b.getHealth()
                     + " || A: " + CombatAiMod.bots().describeDirect(a) + " || B: " + CombatAiMod.bots().describeDirect(b)));
         }
