@@ -106,6 +106,14 @@ public class CombatAiGameTest {
         }
         CombatAiMod.bots().attachDirect(a, b, Discipline.NETHERITE_POT);
         CombatAiMod.bots().attachDirect(b, a, Discipline.NETHERITE_POT);
-        ctx.succeedWhen(() -> ctx.assertTrue(a.getHealth() <= 4.0f || b.getHealth() <= 4.0f, "nobody took three hits"));
+        final boolean[] logged = {false};
+        ctx.succeedWhen(() -> {
+            boolean done = a.getHealth() <= 4.0f || b.getHealth() <= 4.0f;
+            if (done && !logged[0]) {
+                logged[0] = true;
+                System.out.println("[combatai-duel END] hpA=" + a.getHealth() + " hpB=" + b.getHealth() + " | " + CombatAiMod.bots().describe());
+            }
+            ctx.assertTrue(done, "nobody took three hits");
+        });
     }
 }
