@@ -37,7 +37,7 @@ public final class BotManager {
         double hpBefore;
         String lastDebug = "no tick yet";
         float prevHealth = -1f;
-        int swings, hits;
+        int swings, hits, hitReactions;
         final java.util.Map<String, Integer> techTicks = new java.util.TreeMap<>();
         Attached(String name, Discipline d) { this.name = name; this.discipline = d; }
     }
@@ -59,12 +59,25 @@ public final class BotManager {
         bots.put(key, a);
     }
 
+    /**
+     * Fired the instant a player takes damage. Knockback is applied immediately and the bot is airborne by its next
+     * pass, so the jump reset has to be armed here: jumping flag is consumed by the next tick's movement, which is
+     * exactly when a human's space-bar press would land. Only for attached bots standing on the ground.
+     */
+    public void onDamage(LivingEntity entity, boolean blocked) {
+        if (blocked || !(entity instanceof ServerPlayer p) || !p.onGround()) return;
+        for (Attached a : bots.values()) {
+            ServerPlayer bot = a.direct != null ? a.direct : (p.getGameProfile().name().equals(a.name) ? p : null);
+            if (bot == p) { p.setJumping(true); a.hitReactions++; return; }
+        }
+    }
+
     public boolean detach(String name) { return bots.remove(name) != null; }
 
     public List<String> describe() {
         List<String> out = new ArrayList<>();
         for (Attached a : bots.values())
-            out.add(a.name + " [" + a.discipline + "] doing " + a.controller.activeTechnique() + " | hits=" + a.hits + " swings=" + a.swings + " techTicks=" + a.techTicks + " | " + a.lastDebug);
+            out.add(a.name + " [" + a.discipline + "] doing " + a.controller.activeTechnique() + " | hits=" + a.hits + " swings=" + a.swings + " jumpResets=" + a.hitReactions + " techTicks=" + a.techTicks + " | " + a.lastDebug);
         return out;
     }
 
