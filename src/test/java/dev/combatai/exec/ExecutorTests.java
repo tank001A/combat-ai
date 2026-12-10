@@ -389,6 +389,27 @@ public final class ExecutorTests {
             check("E25b It succeeds if still gliding afterwards", al.status() == Status.SUCCEEDED, al.status() + "");
         }
 
+        // ---- spear jab (min range 2, reach 4.5)
+        {
+            Hotbar sh = new Hotbar().put(SlotRole.SPEAR, 0).put(SlotRole.AXE, 3);
+            CombatContext.Builder sp = CombatContext.builder(Discipline.SPEAR_MACE).weapon(Weapon.SPEAR).env(Env.ON_GROUND).opponent("o");
+            TechniqueExecutor j = Executors.create("spear_lunge", sh).orElseThrow();
+            ControlFrame far = j.next(sp.distance(7).build(), Observation.at(0));
+            check("E26a Spear: out of reach (4.5) it closes in without attacking", far.forward() && far.sprint() && !far.attack(), "");
+            ControlFrame tooClose = j.next(sp.distance(1.2).build(), Observation.at(0));
+            check("E26b Inside the 2-block minimum range it backs off instead of attacking", tooClose.back() && !tooClose.attack(), "");
+            ControlFrame notReady = j.next(sp.distance(3.5).build(), Observation.at(0).ready(false));
+            check("E26c In the window but cooldown not ready: waits (strafes), no attack", !notReady.attack() && (notReady.left() || notReady.right()), "");
+            ControlFrame jab = j.next(sp.distance(4.0).build(), Observation.at(0).ready(true));
+            check("E26d Jab from 4 blocks (beyond normal reach) once the cooldown is ready", jab.attack(), "");
+            TechniqueExecutor full = Executors.create("spear_lunge", sh).orElseThrow();
+            for (int i = 0; i < 8 && full.status() == Status.RUNNING; i++) { full.next(sp.distance(3.0).build(), Observation.at(0)); full.next(sp.distance(3.0).build(), Observation.at(0).hit(true)); }
+            check("E26e Landed jabs are reported SUCCEEDED", full.status() == Status.SUCCEEDED, full.status() + "");
+            TechniqueExecutor ns = Executors.create("spear_lunge", new Hotbar()).orElseThrow();
+            ns.next(sp.distance(3.0).build(), Observation.at(0));
+            check("E26f No spear on the hotbar -> aborts", ns.status() == Status.ABORTED, "");
+        }
+
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);
     }

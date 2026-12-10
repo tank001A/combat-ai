@@ -229,4 +229,31 @@ public class CombatAiGameTest {
     @GameTest(maxTicks = 400)
     public void elytraDiveBombHitsAnOpenOpponent(GameTestHelper ctx) { glidingStrike(ctx, "elytra_dive_bomb", false); }
 
+
+    @GameTest(maxTicks = 300)
+    public void axeBreaksAShieldFacingTheBot(GameTestHelper ctx) {
+        ServerPlayer[] p = pair(ctx, 3.0, 0.0);
+        ServerPlayer bot = p[0], target = p[1];
+        bot.getInventory().setItem(0, new ItemStack(Items.NETHERITE_SWORD));
+        bot.getInventory().setItem(3, new ItemStack(Items.NETHERITE_AXE));
+        bot.getInventory().setSelectedSlot(0);
+        target.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        target.setYRot(90f);       // faces -X, toward the bot: the shield blocks the axe
+        target.setYHeadRot(90f);
+        ctx.onEachTick(() -> target.startUsingItem(InteractionHand.OFF_HAND));
+        ctx.runAtTickTime(12, () -> { CombatAiMod.bots().attachDirect(bot, target, Discipline.NETHERITE_POT, "axe_shield_break"); CombatAiMod.bots().trainAim(bot, 150); });
+        ctx.succeedWhen(() -> ctx.assertTrue(CombatAiMod.bots().describeDirect(bot).contains("axe_shield_break SUCCEEDED"),
+                "shield was not disabled: " + CombatAiMod.bots().describeDirect(bot)));
+    }
+
+    @GameTest(maxTicks = 300)
+    public void spearJabsFromBeyondNormalReach(GameTestHelper ctx) {
+        ServerPlayer[] p = pair(ctx, 6.0, 0.0);
+        ServerPlayer bot = p[0], target = p[1];
+        bot.getInventory().setItem(0, new ItemStack(Items.NETHERITE_SPEAR));
+        bot.getInventory().setSelectedSlot(0);
+        final float start = target.getHealth();
+        ctx.runAtTickTime(6, () -> { CombatAiMod.bots().attachDirect(bot, target, Discipline.SPEAR_MACE, "spear_lunge"); CombatAiMod.bots().trainAim(bot, 150); });
+        ctx.succeedWhen(() -> ctx.assertTrue(target.getHealth() < start, "spear never hurt the target: " + CombatAiMod.bots().describeDirect(bot)));
+    }
 }

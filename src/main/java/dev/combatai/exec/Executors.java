@@ -38,6 +38,7 @@ public final class Executors {
             case "sprint_reset_hit" -> new SprintCombo(hb);
             case "sword_crit_combo" -> new CritJump(hb);
             case "axe_shield_break" -> new AxeShieldBreak(hb);
+            case "spear_lunge" -> new SpearJab(hb);
             case "strafe_circle" -> new StrafeCircle();
             case "track_target" -> new TrackTarget();
             default -> null;
@@ -474,6 +475,48 @@ public final class Executors {
                 }
                 default -> { return ControlFrame.IDLE; }
             }
+        }
+    }
+
+
+    /**
+     * Spear jab (Mine Mentor research): reach 4.5 blocks but a MINIMUM range of 2 blocks, no crits, forced cooldown.
+     * So: close in until inside 4.5, back off if closer than 2, jab when the cooldown is ready, repeat.
+     * The charge attack (hold use at >= 4.2 blocks/s relative speed) is not implemented yet.
+     */
+    static final class SpearJab extends Base {
+        private enum S { WAIT, SWUNG }
+        private final Hotbar hb;
+        private S s = S.WAIT;
+        private int hits, swings, waitTicks;
+        SpearJab(Hotbar hb) { super("spear_lunge"); this.hb = hb; }
+
+        @Override ControlFrame step(CombatContext ctx, Observation obs) {
+            if (ctx.opponentShielding) return abort("opponent is shielding: an axe disable comes first");
+            int spear = hb.slot(SlotRole.SPEAR);
+            if (spear < 0) return abort("no spear on the hotbar");
+            if (s == S.SWUNG) {
+                if (obs.lastAttackHit()) hits++;
+                if (hits >= 3 || swings >= 6) {
+                    status = hits > 0 ? Status.SUCCEEDED : Status.FAILED;
+                    detail = hits + " jab hits in " + swings + " swings";
+                    return ControlFrame.IDLE;
+                }
+                s = S.WAIT;
+                return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).build();
+            }
+            if (obs.currentSlot() != spear) return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).select(spear).forward().sprint().build();
+            if (ctx.distance > MaceRules.SPEAR_REACH) return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).forward().sprint().build();
+            if (ctx.distance < MaceRules.SPEAR_MIN_RANGE) return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).back().build(); // inside minimum range
+            if (!obs.attackReady()) {
+                waitTicks++;
+                ControlFrame.Builder b = ControlFrame.builder().look(LookTarget.OPPONENT_BODY);
+                if ((waitTicks / 6) % 2 == 0) b.left(); else b.right();
+                return b.build();
+            }
+            s = S.SWUNG;
+            swings++;
+            return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).attack().build();
         }
     }
 
