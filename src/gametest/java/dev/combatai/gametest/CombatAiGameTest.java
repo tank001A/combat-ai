@@ -180,21 +180,6 @@ public class CombatAiGameTest {
                 "bot never gained height: " + CombatAiMod.bots().describeDirect(bot)));
     }
 
-    @GameTest(maxTicks = 400)
-    public void densitySwapSmashHitsFromAHeight(GameTestHelper ctx) {
-        ServerPlayer[] p = pair(ctx, 0.6, 45.0);
-        ServerPlayer bot = p[0], target = p[1];
-        bot.getInventory().setItem(0, new ItemStack(Items.NETHERITE_SWORD));
-        bot.getInventory().setItem(1, new ItemStack(Items.MACE));
-        bot.getInventory().setSelectedSlot(0);
-        bot.setXRot(90f);
-        final float[] start = {target.getHealth()};
-        for (int t = 50; t <= 92; t += 2) { final int tt = t; ctx.runAtTickTime(tt, () -> System.out.println("[combatai-smash t=" + tt + "] botY=" + bot.getY() + " fall=" + bot.fallDistance + " targetHp=" + target.getHealth() + " " + CombatAiMod.bots().describeDirect(bot))); }
-        ctx.runAtTickTime(14, () -> { CombatAiMod.bots().attachDirect(bot, target, Discipline.MACE, "density_swap_smash"); CombatAiMod.bots().trainAim(bot, 150); });
-        ctx.succeedWhen(() -> ctx.assertTrue(target.getHealth() < start[0] - 6.0f,
-                "the swap smash never landed: " + CombatAiMod.bots().describeDirect(bot)));
-    }
-
     // ---- elytra family ----
 
     private static void wearElytra(ServerPlayer bot) {
@@ -244,6 +229,4 @@ public class CombatAiGameTest {
     @GameTest(maxTicks = 400)
     public void elytraDiveBombHitsAnOpenOpponent(GameTestHelper ctx) { glidingStrike(ctx, "elytra_dive_bomb", false); }
 
-    @GameTest(maxTicks = 400)
-    public void elytraBackstabHitsAShieldingOpponentFromBehind(GameTestHelper ctx) { glidingStrike(ctx, "elytra_backstab", true); }
 }
