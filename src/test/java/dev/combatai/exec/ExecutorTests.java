@@ -379,7 +379,7 @@ public final class ExecutorTests {
 
             TechniqueExecutor al = make("alien_launch", hotbar());
             CombatContext high = CombatContext.builder(Discipline.MACE).weapon(Weapon.MACE).equip(Equip.ELYTRA).item(Item.WIND_CHARGE, 3).env(Env.GLIDING, Env.AIRBORNE).heightAboveGround(12).opponent("o").build();
-            CombatContext low = CombatContext.builder(Discipline.MACE).weapon(Weapon.MACE).equip(Equip.ELYTRA).item(Item.WIND_CHARGE, 3).env(Env.GLIDING, Env.AIRBORNE).heightAboveGround(4).opponent("o").build();
+            CombatContext low = CombatContext.builder(Discipline.MACE).weapon(Weapon.MACE).equip(Equip.ELYTRA).item(Item.WIND_CHARGE, 3).env(Env.GLIDING, Env.AIRBORNE).heightAboveGround(4).fallSpeed(3.0).opponent("o").build();
             ControlFrame dive = al.next(high, Observation.at(1).pitch(90));
             ControlFrame fire = al.next(low, Observation.at(4).pitch(90));
             ControlFrame up = al.next(low, Observation.at(4).pitch(90));
