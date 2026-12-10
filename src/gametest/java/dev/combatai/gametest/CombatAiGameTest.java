@@ -188,7 +188,7 @@ public class CombatAiGameTest {
         bot.setXRot(90f);
         final float[] start = {target.getHealth()};
         ctx.runAtTickTime(40, () -> System.out.println("[combatai-smash t=40] botY=" + bot.getY() + " fall=" + bot.fallDistance + " targetHp=" + target.getHealth() + " " + CombatAiMod.bots().describeDirect(bot)));
-        ctx.runAtTickTime(14, () -> CombatAiMod.bots().attachDirect(bot, target, Discipline.MACE, "density_swap_smash"));
+        ctx.runAtTickTime(14, () -> { CombatAiMod.bots().attachDirect(bot, target, Discipline.MACE, "density_swap_smash"); CombatAiMod.bots().trainAim(bot, 150); });
         ctx.succeedWhen(() -> ctx.assertTrue(target.getHealth() < start[0] - 6.0f,
                 "the swap smash never landed: " + CombatAiMod.bots().describeDirect(bot)));
     }
@@ -229,7 +229,7 @@ public class CombatAiGameTest {
         }
         final float start = target.getHealth();
         ctx.runAtTickTime(3, () -> bot.startFallFlying());
-        ctx.runAtTickTime(14, () -> CombatAiMod.bots().attachDirect(bot, target, Discipline.MACE, technique));
+        ctx.runAtTickTime(14, () -> { CombatAiMod.bots().attachDirect(bot, target, Discipline.MACE, technique); CombatAiMod.bots().trainAim(bot, 150); });
         for (int t : new int[]{20, 30, 40}) {
             ctx.runAtTickTime(t, () -> System.out.println("[combatai-" + technique + " t=" + t + "] gliding=" + bot.isFallFlying()
                     + " pos=(" + (int) bot.getX() + "," + (int) bot.getY() + "," + (int) bot.getZ() + ") targetHp=" + target.getHealth()

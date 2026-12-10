@@ -279,8 +279,6 @@ public final class Executors {
         private S s = S.DIVE;
         private int upTicks;
         private final Hotbar hb;
-        /** ESTIMATE: fire the charge this many blocks above the ground. */
-        static final double FIRE_HEIGHT = 5.0;
         AlienLaunch(Hotbar hb) { super("alien_launch"); this.hb = hb; }
 
         @Override ControlFrame step(CombatContext ctx, Observation obs) {
@@ -289,8 +287,8 @@ public final class Executors {
                     if (!ctx.in(Env.GLIDING)) return abort("not gliding");
                     if (!hb.has(SlotRole.WIND_CHARGE) || !ctx.has(Item.WIND_CHARGE)) return abort("no wind charge");
                     ControlFrame.Builder b = ControlFrame.builder().look(LookTarget.STRAIGHT_DOWN).select(hb.slot(SlotRole.WIND_CHARGE));
-                    // A diving bot falls ~3 blocks/tick and the charge must explode while it is still close: fire earlier when faster.
-                    double fireAt = Math.max(FIRE_HEIGHT, 2.7 * ctx.fallSpeed);
+                    // The charge must explode just under the bot: fire about one tick before impact (fall speed + margin), not earlier.
+                    double fireAt = Math.max(2.5, ctx.fallSpeed + 1.5);
                     if (ctx.heightAboveGround > fireAt || obs.pitch() < 70.0) return b.build();
                     s = S.BOOST;
                     return b.use().build();

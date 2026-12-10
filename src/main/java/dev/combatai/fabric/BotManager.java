@@ -78,6 +78,12 @@ public final class BotManager {
         }
     }
 
+    /** Test helper: give a directly attached bot practised aim (equivalent to many swings of experience). */
+    public void trainAim(ServerPlayer bot, int repetitions) {
+        Attached a = bots.get("direct:" + bot.getUUID());
+        if (a != null) for (int i = 0; i < repetitions; i++) a.brain.practice(dev.combatai.core.Skill.AIM_TRACKING, 1.0);
+    }
+
     public boolean detach(String name) { return bots.remove(name) != null; }
 
     /** One-line stats for a single directly attached bot (used by tests). */
