@@ -1,0 +1,559 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+
+> Configure project :
+Fabric Loom: 1.17.21
+
+> Task :compileJava
+> Task :processResources
+> Task :classes
+> Task :processIncludeJars
+> Task :jar
+> Task :sourcesJar
+> Task :assemble
+> Task :compileTestJava
+> Task :processTestResources NO-SOURCE
+> Task :testClasses
+
+> Task :acceptanceTests
+PASS  1a Mace->sword: keeps movement/spacing/tracking fundamentals  [strafe 0.28 spacing 0.38 aim 1.00]
+PASS  1b Mace->sword: never selects mace techniques without a mace  [chose sprint_reset_hit]
+PASS  1c Mace->sword: sword gets a head start but NO instant mastery  [sword 0.27 mace 1.00]
+PASS  1d Mace->sword: learns sword faster than a fresh bot  [specialist 0.40 fresh 0.24]
+PASS  2a Pot->UHC: retains healing and resource-management knowledge  [heal 1.00 res 1.00]
+PASS  2b Pot->UHC: adapts to UHC rules (no potions, uses golden apple)  [chose golden_apple_heal]
+PASS  2c Same bot still uses potions where the rules allow them  [chose splash_heal]
+PASS  3a SMP->mace: applies mace mechanics immediately  [chose mace_smash]
+PASS  3b SMP->mace: fundamentals not relearned  [aim 0.97 timing 1.00]
+PASS  4a Elytra->ground: aerial techniques rejected (cannot glide)
+PASS  4b Elytra->ground: still competent at normal ground combat  [ground 0.30 chose spear_lunge]
+PASS  5a UHC->Diamond Pot: retains projectile prediction and positioning  [proj 0.30 pos 1.00]
+PASS  5b UHC->Diamond Pot: projectile technique remains a top option  [rank 1]
+PASS  6a Weapon swap: deciding never alters learned proficiencies
+PASS  6b Weapon swap: general intelligence never regresses
+PASS  6c Weapon swap: opponent memory survives
+PASS  6d Weapon swap: each weapon gets a legal decision  [sprint_reset_hit / mace_smash]
+PASS  7a Opponent tendency learned earlier is used in a later, different encounter  [with 0.51 without 0.39]
+PASS  7b Confidence is bounded (not an absolute truth)  [conf 0.47]
+PASS  7c A single observation yields low confidence  [0.08]
+PASS  7d Contradicting evidence lowers confidence
+PASS  7e Observations expire after the TTL and are pruned
+PASS  7f Learning about one opponent does not leak to another
+PASS  8a No mace -> mace technique rejected
+PASS  8b No shield -> shield tactic rejected
+PASS  8c No potion -> potion action rejected
+PASS  8d Aerial tactic selectable only when movement requirement is met
+PASS  8e Universal movement/tracking stay available with every weapon
+PASS  8f Rules gate techniques even when the item exists
+PASS  9a Different histories produce different proficiency profiles  [L1 12.64]
+PASS  9b Real bots diverge in behaviour from experience alone
+PASS  9c NEGATIVE CONTROL: a clone of one bot is detected as identical
+PASS  9d NEGATIVE CONTROL: an experience-blind policy is detected as identical
+PASS  9e Removing learned knowledge changes decisions (knowledge is actually used)  [0.47 vs 0.21]
+PASS  11a Attribute swap needs the item to swap from
+PASS  11b Density swap becomes available once a sword is on the hotbar
+PASS  11c Breach swap needs a breach mace
+PASS  11d Breach swap works on the ground with sword + breach mace
+PASS  11e Stun slam is available against a shield with axe + mace + fall time
+PASS  11f Plain slams are rejected against a shield (shield blocks the mace)  [rank 0]
+PASS  11g Stun slam needs an axe
+PASS  11h Stun slam is rejected when the axe is not bound after the mace (tick lockout)
+PASS  11i Stun slam is rejected when there is not enough time for two ticks of input
+PASS  11j Dive bomb vs open opponent, backstab vs shielding opponent
+PASS  11k Elytra techniques follow the rules (UHC bans elytra)
+PASS  11l Breach below ~7 blocks, density above
+PASS  11m Breach armor ignore caps at 60%
+PASS  11n Never re-pot on the ground; do it in the air
+PASS  11o Pearl catch needs near-zero momentum
+PASS  11p Pearl catch is gated by wind-charge rules
+PASS  11q After a totem pop, re-equipping a spare totem comes first even for an untrained bot  [chose totem_reequip]
+PASS  11r No re-equip when the offhand totem is present
+PASS  11s Elytra preservation only when durability is low
+PASS  11t Detap needs breach+density, a low-health opponent with a totem
+PASS  11u Wind charge cancel only vs an airborne/gliding opponent
+PASS  11v Pearl chase triggers on an opponent pearl in flight
+PASS  11w Lunge swap needs a Lunge spear and hunger
+PASS  11x Mace training builds attribute-swap skill; a Pot bot lacks it  [mace 1.00 pot 0.00]
+PASS  11y Attribute-swap skill transfers to an SMP bot that fights with maces  [smp 0.97]
+PASS  12a Jump reset is only available right after taking a hit
+PASS  12b Right after a hit, jump reset outranks everything even for an untrained bot  [chose jump_reset]
+PASS  12c Jump reset needs the ground
+PASS  10 Seeded training is reproducible
+
+63 passed, 0 failed
+
+> Task :executorTests
+PASS  E1a Stun slam waits out of reach, aiming at the head
+PASS  E1b Tick 1: axe selected and attack in the SAME frame
+PASS  E1c Tick 2: mace selected and attack on the very next frame (breach mace for a 5-block fall)  [slot 1]
+PASS  E1d Stun slam succeeds when the mace hit lands  [SUCCEEDED]
+PASS  E2 Axe miss -> FAILED and no mace attack is sent  [axe missed or shield not disabled]
+PASS  E3 Wrong hotbar order is refused (tick lockout)  [axe must be bound after the mace (tick lockout)]
+PASS  E4 No shield -> nothing to stun, ABORTED
+PASS  E4b A tall fall uses the density mace  [slot 2]
+PASS  E5a Density swap first selects the sword to charge its cooldown
+PASS  E5b It waits while the sword cooldown is not ready
+PASS  E5c Swap hit: density mace selected and attack in ONE frame
+PASS  E5d Then it swaps back to the sword and reports success  [SUCCEEDED]
+PASS  E6a Breach swap on the ground: breach mace + attack in one frame
+PASS  E6b Breach swap refuses to run in the air
+PASS  E6c Swap smash refuses a shielding opponent
+PASS  E7a Plain slam does not swing before 1.5 blocks of fall
+PASS  E7b Plain slam swings once in reach and falling
+PASS  E7c Plain slam success is reported
+PASS  E8a Far away: steer at the feet, no chest change
+PASS  E8b On approach: take the elytra off and select the mace, no attack yet
+PASS  E8c In reach: attack
+PASS  E8d If the opponent raises a shield mid-dive, it aborts (backstab instead)
+PASS  E9 Totem swap: select totem slot, swap offhand, restore the previous slot  [SUCCEEDED]
+PASS  E10 Wind charge launch: select + look down, then use + jump together, then back to the mace  [SUCCEEDED]
+PASS  E11a Controller picks stun slam against a shielding opponent while falling  [stun_slam]
+PASS  E11b A finished stun slam is reported back to the brain (skills improve)  [attribute swap 0.0 -> 0.0408]
+PASS  E11c A missed axe hit counts as a failure and still teaches  [axe 0.0 -> 0.016096]
+PASS  E12 Techniques without an executor (detap) are skipped, the next-best executable one runs  [skipped [detap] running elytra_dive_bomb]
+PASS  E13 Losing the offhand totem pre-empts whatever is running  [density_swap_smash -> totem_reequip]
+PASS  E14 An aborted technique is blocked for a while, not retried every tick  [first null then track_target]
+PASS  E15a Combo approach: sprint toward the opponent, no attack yet
+PASS  E15b In reach but cooldown not ready: no attack, no forward (strafes instead)
+PASS  E15c Cooldown ready: sprint hit (forward + sprint + attack)
+PASS  E15d After the hit W is released (W-tap)
+PASS  E15e If too close after the hit, tap S (S-tap)
+PASS  E15f A landed combo is reported SUCCEEDED  [SUCCEEDED 5 hits in 5 swings]
+PASS  E15g Sprint hits into a raised shield are refused
+PASS  E16a Crit starts with a jump from the ground
+PASS  E16b While rising it drifts in but does not attack
+PASS  E16c It waits for the cooldown while falling, then attacks WITHOUT W or sprint (a sprint hit would beat the crit)
+PASS  E16d Crit success is reported  [SUCCEEDED]
+PASS  E16e It will not start a crit while already airborne
+PASS  E17a Axe shield break: select the axe, hit the shield, then switch back to the sword  [SUCCEEDED]
+PASS  E17b No shield up -> axe break aborts
+PASS  E18a Jump reset: jump on the tick after taking a hit (keep W held)
+PASS  E18b Jump reset has no learning signal
+PASS  E18c Jump reset aborts when already airborne
+PASS  E18d Being hit interrupts the running technique: the very next frame is a jump  [was sword_crit_combo, jump=true]
+PASS  E19a Knocked back and airborne: the fallback closes the distance instead of standing still
+PASS  E19b Already in range: it only keeps facing the target (cooldown not ready)
+PASS  E19c In reach with the cooldown ready it swings, even airborne
+PASS  E19d It does not swing into a raised shield
+PASS  E20a Yaw/pitch math follows the vanilla convention
+PASS  E20b Angle wrap-around takes the short way (359 -> 1 is +2, not -358)
+PASS  E20c Turn speed is capped per tick (novice cannot snap 90 degrees)  [turned 12.0]
+PASS  E20d It converges on a target 90 degrees away within a few ticks  [4 ticks]
+PASS  E20e Aim error shrinks a lot with proficiency  [novice 6.96 deg, expert 1.21 deg]
+PASS  E20f Pitch stays within +-90
+PASS  E20g Practising aim raises the aim skill
+PASS  E21 Novices miss many 3-block swings, skilled aim far fewer, experts almost never  [miss rates: skill0=44.9% skill0.35=27.7% skill1=0.0%]
+PASS  E22a Airborne with only a small fall so far: the swap smash waits instead of aborting  [RUNNING]
+PASS  E22b On the ground it still aborts
+PASS  E22c Stun slam also waits while the fall builds  [RUNNING]
+PASS  E23a Takeoff: equip the elytra and jump on the ground
+PASS  E23b In the air it starts gliding
+PASS  E23c Takeoff succeeds once gliding
+PASS  E23d No elytra -> aborts
+PASS  E24a Backstab steers at the BACK of the feet
+PASS  E24b Backstab drops the elytra and selects the mace on approach
+PASS  E24c Backstab attacks in reach
+PASS  E24d Against an open opponent a backstab aborts (plain dive bomb instead)
+PASS  E25a Alien launch dives while high (no charge yet), fires the charge near the ground, then pitches up and jumps
+PASS  E25b It succeeds if still gliding afterwards  [SUCCEEDED]
+PASS  E26a Spear: out of reach (4.5) it closes in without attacking
+PASS  E26b Inside the 2-block minimum range it backs off instead of attacking
+PASS  E26c In the window but cooldown not ready: waits (strafes), no attack
+PASS  E26d Jab from 4 blocks (beyond normal reach) once the cooldown is ready
+PASS  E26e Landed jabs are reported SUCCEEDED  [SUCCEEDED]
+PASS  E26f No spear on the hotbar -> aborts
+
+79 passed, 0 failed
+
+> Task :compileGametestJava
+/home/runner/work/combat-ai/combat-ai/src/gametest/java/dev/combatai/gametest/CombatAiGameTest.java:27: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer bot = ctx.makeMockServerPlayerInLevel();
+                              ^
+/home/runner/work/combat-ai/combat-ai/src/gametest/java/dev/combatai/gametest/CombatAiGameTest.java:28: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer target = ctx.makeMockServerPlayerInLevel();
+                                 ^
+/home/runner/work/combat-ai/combat-ai/src/gametest/java/dev/combatai/gametest/CombatAiGameTest.java:63: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer bot = ctx.makeMockServerPlayerInLevel();
+                              ^
+/home/runner/work/combat-ai/combat-ai/src/gametest/java/dev/combatai/gametest/CombatAiGameTest.java:64: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer target = ctx.makeMockServerPlayerInLevel();
+                                 ^
+/home/runner/work/combat-ai/combat-ai/src/gametest/java/dev/combatai/gametest/CombatAiGameTest.java:105: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer a = ctx.makeMockServerPlayerInLevel();
+                            ^
+/home/runner/work/combat-ai/combat-ai/src/gametest/java/dev/combatai/gametest/CombatAiGameTest.java:106: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer b = ctx.makeMockServerPlayerInLevel();
+                            ^
+/home/runner/work/combat-ai/combat-ai/src/gametest/java/dev/combatai/gametest/CombatAiGameTest.java:143: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer bot = ctx.makeMockServerPlayerInLevel();
+                              ^
+/home/runner/work/combat-ai/combat-ai/src/gametest/java/dev/combatai/gametest/CombatAiGameTest.java:144: warning: [removal] makeMockServerPlayerInLevel() in GameTestHelper has been deprecated and marked for removal
+        ServerPlayer target = ctx.makeMockServerPlayerInLevel();
+                                 ^
+8 warnings
+
+> Task :generateLog4jConfig
+> Task :generateDLIConfig
+> Task :configureLaunch
+> Task :processGametestResources
+> Task :gametestClasses
+
+> Task :runGameTest
+[23:46:05] [main/INFO] (FabricLoader/GameProvider) Loading Minecraft 26.3 with Fabric Loader 0.20.1
+[23:46:05] [main/INFO] (FabricLoader/Mappings) Mappings not present!
+[23:46:05] [main/INFO] (FabricLoader) Loading 45 mods:
+	- combat-ai-test 1.0.0
+	- combat_ai 0.1.0+26.3
+	- fabric-advancement-api-v1 1.0.1+38c7a2d55d
+	- fabric-api 0.165.0+26.3
+	- fabric-api-base 2.0.6+fcdff87f5d
+	- fabric-api-lookup-api-v1 2.0.24+3434d6d95d
+	- fabric-biome-api-v1 20.1.1+85210bca5d
+	- fabric-block-api-v1 3.1.0+0ae6f9115d
+	- fabric-block-getter-api-v2 2.0.9+3434d6d95d
+	- fabric-command-api-v2 3.1.2+fcdff87f5d
+	- fabric-content-registries-v0 15.0.6+74ed1ea55d
+	- fabric-convention-tags-v2 4.10.5+187b64905d
+	- fabric-crash-report-info-v1 1.0.7+fcdff87f5d
+	- fabric-creative-tab-api-v1 5.0.22+fcdff87f5d
+	- fabric-data-attachment-api-v1 2.2.33+b9b88df45d
+	- fabric-data-generation-api-v1 27.4.2+187b64905d
+	- fabric-debug-api-v1 1.0.5+5af7744b5d
+	- fabric-dimensions-v1 5.1.20+5af7744b5d
+	- fabric-entity-events-v1 6.0.4+3434d6d95d
+	- fabric-events-interaction-v0 5.3.9+b9b88df45d
+	- fabric-game-rule-api-v1 4.0.10+3434d6d95d
+	- fabric-gametest-api-v1 4.0.35+3434d6d95d
+	- fabric-item-api-v1 14.8.0+d1c0d72b5d
+	- fabric-lifecycle-events-v1 4.1.9+ffef5f675d
+	- fabric-loot-api-v3 4.0.9+4068fd645d
+	- fabric-menu-api-v1 2.0.30+ed66f0a35d
+	- fabric-message-api-v1 7.0.10+3434d6d95d
+	- fabric-networking-api-v1 6.4.0+a21c9eb65d
+	- fabric-object-builder-api-v1 24.1.12+e2f63d3e5d
+	- fabric-particles-v1 5.0.27+3434d6d95d
+	- fabric-permission-api-v1 1.0.8+fcdff87f5d
+	- fabric-recipe-api-v1 10.0.11+b9b88df45d
+	- fabric-registry-sync-v0 8.0.4+1ca9f6365d
+	- fabric-rendering-fluids-v1 6.0.6+3434d6d95d
+	- fabric-resource-conditions-api-v1 6.2.0+0d124ae85d
+	- fabric-resource-loader-v0 3.3.27+4fc5413f5d
+	- fabric-resource-loader-v1 3.1.0+5af7744b5d
+	- fabric-serialization-api-v1 2.0.7+74ed1ea55d
+	- fabric-tag-api-v1 2.1.11+fcdff87f5d
+	- fabric-transfer-api-v1 8.0.25+fcdff87f5d
+	- fabric-transitive-access-wideners-v1 8.1.17+e2f63d3e5d
+	- fabricloader 0.20.1
+	- java 25
+	- minecraft 26.3
+	- mixinextras 0.5.5
+[23:46:05] [main/INFO] (FabricLoader/Mixin) SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/cef8519a91129d0c21fa03bb9378f0e8ca810e5/sponge-mixin-0.17.5+mixin.0.8.7.jar Service=Knot/Fabric Env=SERVER
+[23:46:06] [main/INFO] (FabricLoader/MixinExtras|Service) Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.5).
+[23:46:12] [main/INFO] (combat_ai) Universal Combat AI loaded: one shared brain per bot, eight disciplines contribute knowledge.
+[23:46:12] [main/ERROR] (Minecraft) Failed to load properties from file: server.properties
+
+java.nio.file.NoSuchFileException: server.properties
+	at java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:92)
+	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:106)
+	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:111)
+	at java.base/sun.nio.fs.UnixFileSystemProvider.newFileChannel(UnixFileSystemProvider.java:213)
+	at java.base/sun.nio.fs.UnixFileSystemProvider.newByteChannel(UnixFileSystemProvider.java:244)
+	at java.base/java.nio.file.Files.newByteChannel(Files.java:357)
+	at java.base/java.nio.file.Files.newByteChannel(Files.java:399)
+	at java.base/java.nio.file.spi.FileSystemProvider.newInputStream(FileSystemProvider.java:371)
+	at java.base/java.nio.file.Files.newInputStream(Files.java:154)
+	at knot//net.minecraft.server.dedicated.Settings.loadFromFile(Settings.java:62)
+	at knot//net.minecraft.server.dedicated.DedicatedServerProperties.fromFile(DedicatedServerProperties.java:156)
+	at knot//net.minecraft.server.dedicated.DedicatedServerSettings.<init>(DedicatedServerSettings.java:12)
+	at knot//net.minecraft.server.Main.main(Main.java:117)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotServer.main(KnotServer.java:23)
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
+[23:46:12] [main/WARN] (Minecraft) Failed to load eula.txt
+[23:46:12] [main/INFO] (Minecraft) Environment: Environment[discoveryUrl=https://discovery.minecraftservices.com/minecraft/client, name=PROD]
+[23:46:12] [main/INFO] (FabricGameTestRunner) Starting test server
+[23:46:14] [Worker-Main-2/INFO] (Minecraft) Loaded 1866 advancements
+[23:46:14] [main/INFO] (BiomeModificationImpl) Applied 0 biome modifications to 0 of 67 new biomes in 1.297 ms
+[23:46:14] [Server thread/INFO] (Minecraft) Selecting global world spawn...
+[23:46:15] [Server thread/INFO] (Minecraft) Loading 0 persistent chunks...
+[23:46:15] [Server thread/INFO] (Minecraft) Preparing spawn area: 100%
+[23:46:15] [Server thread/INFO] (Minecraft) Time elapsed: 458 ms
+[23:46:15] [Server thread/INFO] (Minecraft) Started game test server
+[23:46:15] [Server thread/INFO] (Minecraft) 11 tests are now running at position 13340029, 4, -8113375!
+[23:46:16] [Server thread/INFO] (Minecraft) Running test environment 'minecraft:default' batch 0 (11 tests)...
+[23:46:16] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 1 at (0.0, 0.0, 0.0)
+[23:46:16] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:16] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 2 at (0.0, 0.0, 0.0)
+[23:46:16] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:16] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 3 at (0.0, 0.0, 0.0)
+[23:46:16] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:16] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 4 at (0.0, 0.0, 0.0)
+[23:46:16] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:17] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 5 at (0.0, 0.0, 0.0)
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:17] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 6 at (0.0, 0.0, 0.0)
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:17] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 7 at (0.0, 0.0, 0.0)
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:17] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 8 at (0.0, 0.0, 0.0)
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:17] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 9 at (0.0, 0.0, 0.0)
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:17] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 10 at (0.0, 0.0, 0.0)
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:17] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 11 at (0.0, 0.0, 0.0)
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:17] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 12 at (0.0, 0.0, 0.0)
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:17] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 13 at (0.0, 0.0, 0.0)
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:17] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 14 at (0.0, 0.0, 0.0)
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:17] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 15 at (0.0, 0.0, 0.0)
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:17] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 16 at (0.0, 0.0, 0.0)
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:17] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 17 at (0.0, 0.0, 0.0)
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:17] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 18 at (0.0, 0.0, 0.0)
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:17] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 19 at (0.0, 0.0, 0.0)
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:17] [Server thread/INFO] (Minecraft) test-mock-player[embedded] logged in with entity id 20 at (0.0, 0.0, 0.0)
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player joined the game
+[23:46:17] [Server thread/WARN] (Minecraft) Can't keep up! Is the server overloaded? Running 2381ms or 47 ticks behind
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player has completed the challenge [Cover Me in Debris]
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player has completed the challenge [Cover Me in Debris]
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player has completed the challenge [Cover Me in Debris]
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player has completed the challenge [Cover Me in Debris]
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player has reached the goal [Sky's the Limit]
+[23:46:17] [Server thread/INFO] (Minecraft) System chat: test-mock-player has reached the goal [Sky's the Limit]
+[23:46:17] [Server thread/INFO] (Minecraft) [STDOUT]: [combatai-diag t=3] botPos=(1.33400365E7,7.0,-8113372.5) onGround=true targetHp=20.0 [direct:496c410e-b54c-4c7f-8465-53b133aff6ee [NETHERITE_POT] doing track_target | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={track_target=1} | scale=0.04 gm=SURVIVAL slot=0 ground=false airborne=true dist=3.70 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.1 fallSpd=0.80 glide=false tgtHp=20.0 tgtBlock=false, direct:314963ea-45ff-4dce-906c-0ff6c578ace7 [MACE] doing totem_reequip | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={totem_reequip=1} | scale=0.04 gm=SURVIVAL slot=0 ground=true airborne=false dist=5.70 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[] frame[sel=4 atk=false look=KEEP] use=false jump=false heightAG=0.0 fallSpd=0.80 glide=false tgtHp=20.0 tgtBlock=false, direct:b991d107-0268-4d7d-b8cd-b88a95392de4 [NETHERITE_POT] doing track_target | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={track_target=1} | scale=0.04 gm=SURVIVAL slot=0 ground=false airborne=true dist=7.70 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.1 fallSpd=0.80 glide=false tgtHp=20.0 tgtBlock=false, direct:f41ea882-2641-4f06-a5a1-dbecb4de9011 [NETHERITE_POT] doing track_target | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={track_target=3} | scale=0.20 gm=SURVIVAL slot=0 ground=true airborne=false dist=4.65 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:95c340bc-b021-4b76-a405-036ba8c05d03 [NETHERITE_POT] doing track_target | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={track_target=1} | scale=0.04 gm=SURVIVAL slot=0 ground=false airborne=true dist=3.70 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.1 fallSpd=0.80 glide=false tgtHp=20.0 tgtBlock=false, direct:dcbefcaf-32b6-442f-820d-f21270af5e8a [MACE] doing breach_swap | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={breach_swap=2} | scale=0.20 gm=SURVIVAL slot=0 ground=true airborne=false dist=1.70 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD, MACE] equip=[BREACH_MACE] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:3ff10635-166d-4b97-beba-d4e96f59dee8 [NETHERITE_POT] doing track_target | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={track_target=1} | scale=0.04 gm=SURVIVAL slot=0 ground=false airborne=true dist=7.70 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.1 fallSpd=0.80 glide=false tgtHp=20.0 tgtBlock=false]
+[23:46:17] [Server thread/INFO] (Minecraft) [STDOUT]: [combatai-diag t=10] botPos=(1.33400365E7,7.0,-8113372.5) onGround=true targetHp=20.0 [direct:496c410e-b54c-4c7f-8465-53b133aff6ee [NETHERITE_POT] doing sword_crit_combo | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={sword_crit_combo=2, track_target=5} | scale=0.60 gm=SURVIVAL slot=0 ground=false airborne=true dist=2.18 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.4 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:8f7cb1de-6f1d-40ff-b78e-2384f4037c29 [SPEAR_MACE] doing spear_lunge | hits=0 swings=0 connects=0 aim=1.00 jumpResets=0 techTicks={spear_lunge=2} | scale=0.33 gm=SURVIVAL slot=0 ground=true airborne=false dist=5.62 fall=0.00 ready=false weapon=SPEAR avail=[FIST, SPEAR] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:314963ea-45ff-4dce-906c-0ff6c578ace7 [MACE] doing track_target | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={totem_reequip=3, track_target=4} | scale=0.10 gm=SURVIVAL slot=0 ground=true airborne=false dist=5.70 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[TOTEM_OFFHAND] skipped=[spacing_control, counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:41f37920-d0ad-4f55-8135-9439e78ae300 [MACE] doing elytra_takeoff | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={elytra_takeoff=2} | scale=0.22 gm=SURVIVAL slot=0 ground=false airborne=true dist=14.99 fall=0.00 ready=false weapon=MACE avail=[FIST, MACE] equip=[ELYTRA] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.4 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:b991d107-0268-4d7d-b8cd-b88a95392de4 [NETHERITE_POT] doing track_target | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={track_target=7} | scale=0.60 gm=SURVIVAL slot=0 ground=true airborne=false dist=5.73 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[spacing_control, counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:f41ea882-2641-4f06-a5a1-dbecb4de9011 [NETHERITE_POT] doing strafe_circle | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={strafe_circle=4, track_target=5} | scale=0.76 gm=SURVIVAL slot=0 ground=true airborne=false dist=3.37 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:95c340bc-b021-4b76-a405-036ba8c05d03 [NETHERITE_POT] doing sword_crit_combo | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={sword_crit_combo=2, track_target=5} | scale=0.60 gm=SURVIVAL slot=0 ground=false airborne=true dist=2.18 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.4 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:8ac1ce33-9f1f-40a2-8c54-1e885b551292 [MACE] doing wind_charge_launch | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={wind_charge_launch=2} | scale=0.10 gm=SURVIVAL slot=4 ground=true airborne=false dist=5.70 fall=0.00 ready=false weapon=FIST avail=[FIST, MACE] equip=[] skipped=[] frame[sel=-1 atk=false look=STRAIGHT_DOWN] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:dcbefcaf-32b6-442f-820d-f21270af5e8a [MACE] doing breach_swap | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={breach_swap=9} | scale=0.76 gm=SURVIVAL slot=0 ground=true airborne=false dist=1.70 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD, MACE] equip=[BREACH_MACE] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:3ff10635-166d-4b97-beba-d4e96f59dee8 [NETHERITE_POT] doing track_target | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={track_target=7} | scale=0.60 gm=SURVIVAL slot=0 ground=true airborne=false dist=5.73 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[spacing_control, counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false]
+[23:46:17] [Server thread/INFO] (Minecraft) [STDOUT]: [combatai-diag sword t=10] botPos=(1.3340053018992154E7,7.0,-8113372.054699017) targetHp=20.0 [direct:496c410e-b54c-4c7f-8465-53b133aff6ee [NETHERITE_POT] doing sword_crit_combo | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={sword_crit_combo=2, track_target=5} | scale=0.60 gm=SURVIVAL slot=0 ground=false airborne=true dist=2.18 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.4 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:8f7cb1de-6f1d-40ff-b78e-2384f4037c29 [SPEAR_MACE] doing spear_lunge | hits=0 swings=0 connects=0 aim=1.00 jumpResets=0 techTicks={spear_lunge=2} | scale=0.33 gm=SURVIVAL slot=0 ground=true airborne=false dist=5.62 fall=0.00 ready=false weapon=SPEAR avail=[FIST, SPEAR] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:314963ea-45ff-4dce-906c-0ff6c578ace7 [MACE] doing track_target | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={totem_reequip=3, track_target=4} | scale=0.10 gm=SURVIVAL slot=0 ground=true airborne=false dist=5.70 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[TOTEM_OFFHAND] skipped=[spacing_control, counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:41f37920-d0ad-4f55-8135-9439e78ae300 [MACE] doing elytra_takeoff | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={elytra_takeoff=2} | scale=0.22 gm=SURVIVAL slot=0 ground=false airborne=true dist=14.99 fall=0.00 ready=false weapon=MACE avail=[FIST, MACE] equip=[ELYTRA] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.4 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:b991d107-0268-4d7d-b8cd-b88a95392de4 [NETHERITE_POT] doing track_target | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={track_target=7} | scale=0.60 gm=SURVIVAL slot=0 ground=true airborne=false dist=5.73 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[spacing_control, counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:f41ea882-2641-4f06-a5a1-dbecb4de9011 [NETHERITE_POT] doing strafe_circle | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={strafe_circle=4, track_target=5} | scale=0.76 gm=SURVIVAL slot=0 ground=true airborne=false dist=3.37 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:95c340bc-b021-4b76-a405-036ba8c05d03 [NETHERITE_POT] doing sword_crit_combo | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={sword_crit_combo=2, track_target=5} | scale=0.60 gm=SURVIVAL slot=0 ground=false airborne=true dist=2.18 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.4 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:8ac1ce33-9f1f-40a2-8c54-1e885b551292 [MACE] doing wind_charge_launch | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={wind_charge_launch=2} | scale=0.10 gm=SURVIVAL slot=4 ground=true airborne=false dist=5.70 fall=0.00 ready=false weapon=FIST avail=[FIST, MACE] equip=[] skipped=[] frame[sel=-1 atk=false look=STRAIGHT_DOWN] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:dcbefcaf-32b6-442f-820d-f21270af5e8a [MACE] doing breach_swap | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={breach_swap=9} | scale=0.76 gm=SURVIVAL slot=0 ground=true airborne=false dist=1.70 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD, MACE] equip=[BREACH_MACE] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:3ff10635-166d-4b97-beba-d4e96f59dee8 [NETHERITE_POT] doing track_target | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={track_target=7} | scale=0.60 gm=SURVIVAL slot=0 ground=true airborne=false dist=5.73 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[spacing_control, counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false]
+[23:46:18] [Server thread/INFO] (Minecraft) [+____+++___]
+[23:46:18] [Server thread/INFO] (Minecraft) [STDOUT]: [combatai-diag t=30] botPos=(1.33400365E7,7.0,-8113372.5) onGround=true targetHp=20.0 [direct:aabc599c-9c48-429a-9c78-18352bfc84d6 [MACE] doing elytra_dive_bomb | hits=0 swings=0 connects=0 aim=1.00 jumpResets=0 techTicks={elytra_dive_bomb=14} | scale=0.82 gm=SURVIVAL slot=1 ground=false airborne=true dist=51.13 fall=9.13 ready=false weapon=MACE avail=[FIST, SWORD, MACE] equip=[ELYTRA] skipped=[] frame[sel=-1 atk=false look=OPPONENT_FEET] use=false jump=false heightAG=37.8 fallSpd=0.91 glide=true tgtHp=20.0 tgtBlock=false, direct:b991d107-0268-4d7d-b8cd-b88a95392de4 [NETHERITE_POT] doing track_target | hits=0 swings=1 connects=1 aim=0.01 jumpResets=0 techTicks={sword_crit_combo=9, track_target=15} | scale=0.60 gm=SURVIVAL slot=0 ground=true airborne=false dist=0.40 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:1bc9af4e-1fc8-49dc-a822-34ddf7c8fbed [NETHERITE_POT] doing axe_shield_break | hits=0 swings=0 connects=0 aim=1.00 jumpResets=0 techTicks={axe_shield_break=16} | scale=0.73 gm=SURVIVAL slot=3 ground=true airborne=false dist=2.52 fall=0.00 ready=false weapon=AXE avail=[FIST, SWORD, AXE] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=true, direct:3ff10635-166d-4b97-beba-d4e96f59dee8 [NETHERITE_POT] doing track_target | hits=0 swings=1 connects=1 aim=0.01 jumpResets=0 techTicks={sword_crit_combo=9, track_target=15} | scale=0.60 gm=SURVIVAL slot=0 ground=true airborne=false dist=0.40 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:496c410e-b54c-4c7f-8465-53b133aff6ee [NETHERITE_POT] doing sprint_reset_hit | hits=0 swings=2 connects=2 aim=0.02 jumpResets=0 techTicks={sprint_reset_hit=5, sword_crit_combo=9, track_target=10} | scale=0.12 gm=SURVIVAL slot=0 ground=true airborne=false dist=0.77 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:8f7cb1de-6f1d-40ff-b78e-2384f4037c29 [SPEAR_MACE] doing spear_lunge | hits=0 swings=1 connects=1 aim=1.00 jumpResets=0 techTicks={spear_lunge=22} | scale=0.24 gm=SURVIVAL slot=0 ground=true airborne=false dist=3.99 fall=0.00 ready=false weapon=SPEAR avail=[FIST, SPEAR] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:314963ea-45ff-4dce-906c-0ff6c578ace7 [MACE] doing null | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={totem_reequip=3, track_target=20} | scale=0.10 gm=SURVIVAL slot=0 ground=true airborne=false dist=5.70 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[TOTEM_OFFHAND] skipped=[spacing_control, counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:41f37920-d0ad-4f55-8135-9439e78ae300 [MACE] doing track_target | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={elytra_takeoff=2, track_target=16} | scale=0.25 gm=SURVIVAL slot=0 ground=false airborne=true dist=14.88 fall=0.00 ready=false weapon=MACE avail=[FIST, MACE] equip=[ELYTRA] skipped=[b_hop] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.7 fallSpd=0.00 glide=true tgtHp=20.0 tgtBlock=false, direct:f41ea882-2641-4f06-a5a1-dbecb4de9011 [NETHERITE_POT] doing track_target | hits=0 swings=1 connects=1 aim=0.01 jumpResets=0 techTicks={strafe_circle=10, sword_crit_combo=9, track_target=7} | scale=0.36 gm=SURVIVAL slot=0 ground=true airborne=false dist=2.03 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.12 glide=false tgtHp=20.0 tgtBlock=false, direct:95c340bc-b021-4b76-a405-036ba8c05d03 [NETHERITE_POT] doing sprint_reset_hit | hits=0 swings=2 connects=2 aim=0.02 jumpResets=0 techTicks={sprint_reset_hit=5, sword_crit_combo=9, track_target=10} | scale=0.12 gm=SURVIVAL slot=0 ground=true airborne=false dist=0.77 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:8ac1ce33-9f1f-40a2-8c54-1e885b551292 [MACE] doing null | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={track_target=10, wind_charge_launch=9} | scale=0.01 gm=SURVIVAL slot=0 ground=false airborne=true dist=5.96 fall=0.00 ready=false weapon=MACE avail=[FIST, MACE] equip=[] skipped=[counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=1.9 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:dcbefcaf-32b6-442f-820d-f21270af5e8a [MACE] doing breach_swap | hits=0 swings=2 connects=2 aim=0.02 jumpResets=0 techTicks={breach_swap=27} | scale=0.12 gm=SURVIVAL slot=0 ground=true airborne=false dist=1.70 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD, MACE] equip=[BREACH_MACE] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false]
+[23:46:18] [Server thread/INFO] (Minecraft) [+____+++___]
+[23:46:18] [Server thread/INFO] (Minecraft) [STDOUT]: [combatai-diag sword t=40] botPos=(1.334005405817567E7,7.0,-8113372.524578638) targetHp=20.0 [direct:aabc599c-9c48-429a-9c78-18352bfc84d6 [MACE] doing elytra_dive_bomb | hits=0 swings=0 connects=0 aim=1.00 jumpResets=0 techTicks={elytra_dive_bomb=24} | scale=1.00 gm=SURVIVAL slot=1 ground=false airborne=true dist=39.60 fall=19.63 ready=true weapon=MACE avail=[FIST, SWORD, MACE] equip=[ELYTRA] skipped=[] frame[sel=-1 atk=false look=OPPONENT_FEET] use=false jump=false heightAG=35.3 fallSpd=1.14 glide=true tgtHp=20.0 tgtBlock=false, direct:b991d107-0268-4d7d-b8cd-b88a95392de4 [NETHERITE_POT] doing sprint_reset_hit | hits=0 swings=2 connects=2 aim=0.02 jumpResets=0 techTicks={sprint_reset_hit=9, sword_crit_combo=9, track_target=15} | scale=0.44 gm=SURVIVAL slot=0 ground=true airborne=false dist=1.04 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:1bc9af4e-1fc8-49dc-a822-34ddf7c8fbed [NETHERITE_POT] doing track_target | hits=0 swings=1 connects=1 aim=1.00 jumpResets=0 techTicks={axe_shield_break=21, track_target=3} | scale=0.28 gm=SURVIVAL slot=0 ground=true airborne=false dist=2.26 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD, AXE] equip=[] skipped=[counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=true, direct:3ff10635-166d-4b97-beba-d4e96f59dee8 [NETHERITE_POT] doing sprint_reset_hit | hits=0 swings=2 connects=2 aim=0.02 jumpResets=0 techTicks={sprint_reset_hit=9, sword_crit_combo=9, track_target=15} | scale=0.44 gm=SURVIVAL slot=0 ground=true airborne=false dist=1.04 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:496c410e-b54c-4c7f-8465-53b133aff6ee [NETHERITE_POT] doing sprint_reset_hit | hits=0 swings=2 connects=2 aim=0.02 jumpResets=0 techTicks={sprint_reset_hit=15, sword_crit_combo=9, track_target=10} | scale=0.92 gm=SURVIVAL slot=0 ground=true airborne=false dist=1.87 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:8f7cb1de-6f1d-40ff-b78e-2384f4037c29 [SPEAR_MACE] doing spear_lunge | hits=0 swings=1 connects=1 aim=1.00 jumpResets=0 techTicks={spear_lunge=32} | scale=0.67 gm=SURVIVAL slot=0 ground=true airborne=false dist=4.11 fall=0.00 ready=false weapon=SPEAR avail=[FIST, SPEAR] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:314963ea-45ff-4dce-906c-0ff6c578ace7 [MACE] doing track_target | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={totem_reequip=3, track_target=29} | scale=0.10 gm=SURVIVAL slot=0 ground=true airborne=false dist=5.70 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[TOTEM_OFFHAND] skipped=[spacing_control, counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:41f37920-d0ad-4f55-8135-9439e78ae300 [MACE] doing track_target | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={elytra_takeoff=2, track_target=25} | scale=0.25 gm=SURVIVAL slot=0 ground=false airborne=true dist=14.88 fall=0.00 ready=false weapon=MACE avail=[FIST, MACE] equip=[ELYTRA] skipped=[b_hop] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.7 fallSpd=0.00 glide=true tgtHp=20.0 tgtBlock=false, direct:f41ea882-2641-4f06-a5a1-dbecb4de9011 [NETHERITE_POT] doing sprint_reset_hit | hits=0 swings=2 connects=1 aim=0.01 jumpResets=0 techTicks={sprint_reset_hit=6, strafe_circle=10, sword_crit_combo=9, track_target=10} | scale=0.20 gm=SURVIVAL slot=0 ground=true airborne=false dist=2.11 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:95c340bc-b021-4b76-a405-036ba8c05d03 [NETHERITE_POT] doing sprint_reset_hit | hits=0 swings=2 connects=2 aim=0.02 jumpResets=0 techTicks={sprint_reset_hit=15, sword_crit_combo=9, track_target=10} | scale=0.92 gm=SURVIVAL slot=0 ground=true airborne=false dist=1.87 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:8ac1ce33-9f1f-40a2-8c54-1e885b551292 [MACE] doing track_target | hits=0 swings=0 connects=0 aim=0.00 jumpResets=0 techTicks={track_target=19, wind_charge_launch=9} | scale=0.01 gm=SURVIVAL slot=0 ground=false airborne=true dist=5.96 fall=0.00 ready=false weapon=MACE avail=[FIST, MACE] equip=[] skipped=[counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=1.9 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false, direct:dcbefcaf-32b6-442f-820d-f21270af5e8a [MACE] doing breach_swap | hits=0 swings=2 connects=2 aim=0.02 jumpResets=0 techTicks={breach_swap=37} | scale=0.92 gm=SURVIVAL slot=0 ground=true airborne=false dist=1.70 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD, MACE] equip=[BREACH_MACE] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=false]
+[23:46:18] [Server thread/INFO] (Minecraft) [STDOUT]: [combatai-elytra_dive_bomb t=50] gliding=true pos=(13340050,26,-8113355) targetHp=20.0 blocking=false doing elytra_dive_bomb hits=0 swings=0 connects=0 aim=1.00 jumpResets=0 last=[none] techTicks={elytra_dive_bomb=36} dbg=scale=1.00 gm=SURVIVAL slot=1 ground=false airborne=true dist=22.66 fall=34.51 ready=true weapon=MACE avail=[FIST, SWORD, MACE] equip=[ELYTRA] skipped=[] frame[sel=-1 atk=false look=OPPONENT_FEET] use=false jump=false heightAG=12.4 fallSpd=1.31 glide=true tgtHp=20.0 tgtBlock=false
+[23:46:18] [Server thread/INFO] (Minecraft) [STDOUT]: [combatai-elytra_dive_bomb t=52] gliding=true pos=(13340050,24,-8113355) targetHp=20.0 blocking=false doing elytra_dive_bomb hits=0 swings=0 connects=0 aim=1.00 jumpResets=0 last=[none] techTicks={elytra_dive_bomb=38} dbg=scale=1.00 gm=SURVIVAL slot=1 ground=false airborne=true dist=19.57 fall=37.16 ready=true weapon=MACE avail=[FIST, SWORD, MACE] equip=[ELYTRA] skipped=[] frame[sel=-1 atk=false look=OPPONENT_FEET] use=false jump=false heightAG=9.7 fallSpd=1.33 glide=true tgtHp=20.0 tgtBlock=false
+[23:46:18] [Server thread/INFO] (Minecraft) [STDOUT]: [combatai-elytra_dive_bomb t=54] gliding=true pos=(13340053,20,-8113355) targetHp=20.0 blocking=false doing elytra_dive_bomb hits=0 swings=0 connects=0 aim=1.00 jumpResets=0 last=[none] techTicks={elytra_dive_bomb=40} dbg=scale=1.00 gm=SURVIVAL slot=1 ground=false airborne=true dist=16.39 fall=39.87 ready=true weapon=MACE avail=[FIST, SWORD, MACE] equip=[ELYTRA] skipped=[] frame[sel=-1 atk=false look=OPPONENT_FEET] use=false jump=false heightAG=7.0 fallSpd=1.36 glide=true tgtHp=20.0 tgtBlock=false
+[23:46:18] [Server thread/INFO] (Minecraft) [+____+++___]
+[23:46:18] [Server thread/INFO] (Minecraft) [STDOUT]: [combatai-elytra_dive_bomb t=56] gliding=true pos=(13340055,17,-8113355) targetHp=20.0 blocking=false doing elytra_dive_bomb hits=0 swings=0 connects=0 aim=1.00 jumpResets=0 last=[none] techTicks={elytra_dive_bomb=42} dbg=scale=1.00 gm=SURVIVAL slot=1 ground=false airborne=true dist=13.14 fall=42.65 ready=true weapon=MACE avail=[FIST, SWORD, MACE] equip=[ELYTRA] skipped=[] frame[sel=-1 atk=false look=OPPONENT_FEET] use=false jump=false heightAG=12.2 fallSpd=1.39 glide=true tgtHp=20.0 tgtBlock=false
+[23:46:18] [Server thread/INFO] (Minecraft) [STDOUT]: [combatai-elytra_dive_bomb t=58] gliding=true pos=(13340056,14,-8113355) targetHp=20.0 blocking=false doing elytra_dive_bomb hits=0 swings=0 connects=0 aim=1.00 jumpResets=0 last=[none] techTicks={elytra_dive_bomb=44} dbg=scale=1.00 gm=SURVIVAL slot=1 ground=false airborne=true dist=9.82 fall=45.49 ready=true weapon=MACE avail=[FIST, SWORD, MACE] equip=[ELYTRA] skipped=[] frame[sel=-1 atk=false look=OPPONENT_FEET] use=false jump=false heightAG=9.4 fallSpd=1.43 glide=true tgtHp=20.0 tgtBlock=false
+[23:46:18] [Server thread/INFO] (Minecraft) [STDOUT]: [combatai-elytra_dive_bomb t=60] gliding=true pos=(13340058,11,-8113355) targetHp=20.0 blocking=false doing elytra_dive_bomb hits=0 swings=0 connects=0 aim=1.00 jumpResets=0 last=[none] techTicks={elytra_dive_bomb=46} dbg=scale=1.00 gm=SURVIVAL slot=1 ground=false airborne=true dist=6.42 fall=48.43 ready=true weapon=MACE avail=[FIST, SWORD, MACE] equip=[ELYTRA] skipped=[] frame[sel=-1 atk=false look=OPPONENT_FEET] use=false jump=false heightAG=6.5 fallSpd=1.48 glide=true tgtHp=20.0 tgtBlock=false
+[23:46:18] [Server thread/INFO] (Minecraft) [STDOUT]: [combatai-elytra_dive_bomb t=62] gliding=false pos=(13340058,8,-8113355) targetHp=20.0 blocking=false doing elytra_dive_bomb hits=0 swings=0 connects=0 aim=1.00 jumpResets=0 last=[none] techTicks={elytra_dive_bomb=48} dbg=scale=1.00 gm=SURVIVAL slot=1 ground=false airborne=true dist=4.46 fall=51.44 ready=true weapon=MACE avail=[FIST, SWORD, MACE] equip=[ELYTRA] skipped=[] frame[sel=1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=3.4 fallSpd=1.51 glide=false tgtHp=20.0 tgtBlock=false
+[23:46:18] [Server thread/INFO] (Minecraft) [STDOUT]: [combatai-elytra_dive_bomb t=64] gliding=false pos=(13340058,7,-8113355) targetHp=14.0 blocking=false doing elytra_dive_bomb hits=0 swings=1 connects=1 aim=1.00 jumpResets=0 last=[none] techTicks={elytra_dive_bomb=50} dbg=scale=1.00 gm=SURVIVAL slot=1 ground=false airborne=true dist=1.72 fall=54.61 ready=true weapon=MACE avail=[FIST, SWORD, MACE] equip=[ELYTRA] skipped=[] frame[sel=1 atk=true look=OPPONENT_BODY] use=false jump=false heightAG=0.3 fallSpd=1.61 glide=false tgtHp=20.0 tgtBlock=false
+[23:46:18] [Server thread/INFO] (Minecraft) [+++__++++_+]
+[23:46:18] [Server thread/INFO] (Minecraft) [+++__++++_+]
+[23:46:18] [Server thread/INFO] (Minecraft) [STDOUT]: [combatai-duel close t=100] hpA=15.664001 hpB=13.552002 || A: doing sprint_reset_hit hits=4 swings=8 connects=8 aim=0.08 jumpResets=3 last=[track_target SUCCEEDED ()] techTicks={sprint_reset_hit=77, sword_crit_combo=9, track_target=10} dbg=scale=0.12 gm=SURVIVAL slot=0 ground=false airborne=true dist=1.03 fall=1.13 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.1 fallSpd=0.37 glide=false tgtHp=13.6 tgtBlock=false || B: doing track_target hits=3 swings=7 connects=6 aim=0.06 jumpResets=4 last=[jump_reset SUCCEEDED ()] techTicks={sprint_reset_hit=39, sword_crit_combo=9, track_target=40} dbg=scale=0.92 gm=SURVIVAL slot=0 ground=false airborne=true dist=1.04 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.4 fallSpd=0.00 glide=false tgtHp=15.7 tgtBlock=false
+[23:46:18] [Server thread/INFO] (Minecraft) [STDOUT]: [combatai-duel far t=100] hpA=15.664001 hpB=15.664001 || A: doing sprint_reset_hit hits=3 swings=7 connects=7 aim=0.07 jumpResets=3 last=[track_target SUCCEEDED ()] techTicks={sprint_reset_hit=71, sword_crit_combo=9, track_target=15} dbg=scale=0.60 gm=SURVIVAL slot=0 ground=false airborne=true dist=0.86 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=1.2 fallSpd=0.00 glide=false tgtHp=15.7 tgtBlock=false || B: doing track_target hits=3 swings=7 connects=7 aim=0.07 jumpResets=3 last=[track_target SUCCEEDED ()] techTicks={sprint_reset_hit=39, sword_crit_combo=9, track_target=40} dbg=scale=0.44 gm=SURVIVAL slot=0 ground=false airborne=true dist=0.86 fall=0.08 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=1.2 fallSpd=0.08 glide=false tgtHp=15.2 tgtBlock=false
+[23:46:18] [Server thread/INFO] (Minecraft) [+++__++++_+]
+[23:46:18] [Server thread/INFO] (Minecraft) [+++__++++_+]
+[23:46:18] [Server thread/INFO] (Minecraft) [+++__++++_+]
+[23:46:18] [Server thread/INFO] (Minecraft) [+++__++++_+]
+[23:46:18] [Server thread/INFO] (Minecraft) [STDOUT]: [combatai-duel far END] hpA=4.1586714 hpB=2.0466716 || A: doing sprint_reset_hit hits=9 swings=14 connects=14 aim=0.13 jumpResets=9 last=[sprint_reset_hit SUCCEEDED (5 hits in 8 swings)] techTicks={sprint_reset_hit=147, sword_crit_combo=9, track_target=15} dbg=scale=1.00 gm=SURVIVAL slot=0 ground=false airborne=true dist=0.74 fall=0.76 ready=true weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[] frame[sel=-1 atk=true look=OPPONENT_BODY] use=false jump=false heightAG=0.5 fallSpd=0.30 glide=false tgtHp=4.2 tgtBlock=false || B: doing null hits=9 swings=13 connects=13 aim=0.12 jumpResets=10 last=[jump_reset SUCCEEDED ()] techTicks={sprint_reset_hit=39, sword_crit_combo=9, track_target=102} dbg=scale=0.84 gm=SURVIVAL slot=0 ground=true airborne=false dist=0.66 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=true heightAG=0.0 fallSpd=0.12 glide=false tgtHp=4.2 tgtBlock=false
+[23:46:18] [Server thread/INFO] (Minecraft) [STDOUT]: [combatai-duel close END] hpA=2.0466716 hpB=4.1586714 || A: doing sprint_reset_hit hits=9 swings=15 connects=13 aim=0.13 jumpResets=10 last=[sprint_reset_hit SUCCEEDED (5 hits in 8 swings)] techTicks={sprint_reset_hit=161, sword_crit_combo=9, track_target=10} dbg=scale=0.20 gm=SURVIVAL slot=0 ground=true airborne=false dist=0.90 fall=0.00 ready=false weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.12 glide=false tgtHp=4.2 tgtBlock=false || B: doing track_target hits=9 swings=15 connects=13 aim=0.13 jumpResets=9 last=[jump_reset SUCCEEDED ()] techTicks={sprint_reset_hit=60, sword_crit_combo=9, track_target=90} dbg=scale=1.00 gm=SURVIVAL slot=0 ground=false airborne=true dist=1.07 fall=0.00 ready=true weapon=SWORD avail=[FIST, SWORD] equip=[] skipped=[retreat_reset, counter_strafe_lead] frame[sel=-1 atk=true look=OPPONENT_BODY] use=false jump=false heightAG=0.8 fallSpd=0.00 glide=false tgtHp=4.2 tgtBlock=false
+[23:46:18] [Server thread/INFO] (Minecraft) [+++++++++_+]
+[23:46:18] [Server thread/INFO] (Minecraft) [+++++++++_+]
+[23:46:18] [Server thread/INFO] (Minecraft) [+++++++++_+]
+[23:46:18] [Server thread/INFO] (Minecraft) [+++++++++_+]
+[23:46:18] [Server thread/INFO] (Minecraft) [+++++++++_+]
+[23:46:18] [Server thread/INFO] (Minecraft) [+++++++++_+]
+[23:46:18] [Server thread/ERROR] (Minecraft) combat-ai-test:combat_ai_game_test_axe_breaks_ashield_facing_the_bot failed at 13340044, 4, -8113358! shield was not disabled: doing track_target hits=0 swings=1 connects=1 aim=1.00 jumpResets=0 last=[track_target SUCCEEDED ()] techTicks={axe_shield_break=21, track_target=218} dbg=scale=1.00 gm=SURVIVAL slot=0 ground=true airborne=false dist=2.25 fall=0.00 ready=true weapon=SWORD avail=[FIST, SWORD, AXE] equip=[] skipped=[counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=true on tick 302
+[23:46:18] [Server thread/INFO] (Minecraft) [+++++++++X+]
+[23:46:18] [Server thread/INFO] (Minecraft) ========= 11 GAME TESTS COMPLETE IN 3.800 s ======================
+[23:46:18] [Server thread/INFO] (Minecraft) 1 required tests failed :(
+[23:46:18] [Server thread/INFO] (Minecraft)    - combat-ai-test:combat_ai_game_test_axe_breaks_ashield_facing_the_bot: shield was not disabled: doing track_target hits=0 swings=1 connects=1 aim=1.00 jumpResets=0 last=[track_target SUCCEEDED ()] techTicks={axe_shield_break=21, track_target=218} dbg=scale=1.00 gm=SURVIVAL slot=0 ground=true airborne=false dist=2.25 fall=0.00 ready=true weapon=SWORD avail=[FIST, SWORD, AXE] equip=[] skipped=[counter_strafe_lead] frame[sel=-1 atk=false look=OPPONENT_BODY] use=false jump=false heightAG=0.0 fallSpd=0.00 glide=false tgtHp=20.0 tgtBlock=true on tick 302
+[23:46:18] [Server thread/INFO] (Minecraft) ====================================================
+[23:46:18] [Server thread/INFO] (Minecraft) Stopping server
+[23:46:18] [Server thread/INFO] (Minecraft) Saving players
+[23:46:19] [Server thread/INFO] (Minecraft) test-mock-player lost connection: Server closed
+[23:46:19] [Server thread/INFO] (Minecraft) System chat: test-mock-player left the game
+[23:46:19] [Server thread/INFO] (Minecraft) test-mock-player lost connection: Server closed
+[23:46:19] [Server thread/INFO] (Minecraft) System chat: test-mock-player left the game
+[23:46:19] [Server thread/INFO] (Minecraft) test-mock-player lost connection: Server closed
+[23:46:19] [Server thread/INFO] (Minecraft) System chat: test-mock-player left the game
+[23:46:19] [Server thread/INFO] (Minecraft) test-mock-player lost connection: Server closed
+[23:46:19] [Server thread/INFO] (Minecraft) System chat: test-mock-player left the game
+[23:46:19] [Server thread/INFO] (Minecraft) test-mock-player lost connection: Server closed
+[23:46:19] [Server thread/INFO] (Minecraft) System chat: test-mock-player left the game
+[23:46:19] [Server thread/INFO] (Minecraft) test-mock-player lost connection: Server closed
+[23:46:19] [Server thread/INFO] (Minecraft) System chat: test-mock-player left the game
+[23:46:19] [Server thread/INFO] (Minecraft) test-mock-player lost connection: Server closed
+[23:46:19] [Server thread/INFO] (Minecraft) System chat: test-mock-player left the game
+[23:46:19] [Server thread/INFO] (Minecraft) test-mock-player lost connection: Server closed
+[23:46:19] [Server thread/INFO] (Minecraft) System chat: test-mock-player left the game
+[23:46:19] [Server thread/INFO] (Minecraft) test-mock-player lost connection: Server closed
+[23:46:19] [Server thread/INFO] (Minecraft) System chat: test-mock-player left the game
+[23:46:19] [Server thread/INFO] (Minecraft) test-mock-player lost connection: Server closed
+[23:46:19] [Server thread/INFO] (Minecraft) System chat: test-mock-player left the game
+[23:46:19] [Server thread/INFO] (Minecraft) Saving worlds
+[23:46:19] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Test Level]'/minecraft:overworld
+[23:46:20] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Test Level]'/minecraft:the_end
+[23:46:20] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[Test Level]'/minecraft:the_nether
+[23:46:20] [Server thread/INFO] (Minecraft) Game test server shutting down
+
+> Task :runGameTest FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1796946350702.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/combat-ai/combat-ai/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':runGameTest' (registered by plugin 'fabric-loom').
+> Process 'command '/usr/lib/jvm/temurin-25-jdk-amd64/bin/java'' finished with non-zero exit value 1
+
+* Try:
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+* Exception is:
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':runGameTest' (registered by plugin 'fabric-loom').
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.lambda$doExecute$1(DefaultTaskNodeExecutor.java:367)
+	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.doExecute(DefaultTaskNodeExecutor.java:365)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeTrackingTaskIdentity(DefaultTaskNodeExecutor.java:332)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeFinalizingProperties(DefaultTaskNodeExecutor.java:318)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeSkippingWithNoActions(DefaultTaskNodeExecutor.java:289)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeSkippingOnlyIf(DefaultTaskNodeExecutor.java:272)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeCatchingFailures(DefaultTaskNodeExecutor.java:228)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeWithFallbackOperationId(DefaultTaskNodeExecutor.java:197)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.executeWithLifecycle(DefaultTaskNodeExecutor.java:171)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.access$000(DefaultTaskNodeExecutor.java:67)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor$1.run(DefaultTaskNodeExecutor.java:136)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.execute(DefaultTaskNodeExecutor.java:133)
+	at org.gradle.execution.plan.LocalTaskNode.execute(LocalTaskNode.java:229)
+	at org.gradle.execution.DefaultBuildWorkExecutor.lambda$executePlan$0(DefaultBuildWorkExecutor.java:153)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.lambda$execute$0(DefaultPlanExecutor.java:476)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:475)
+	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:392)
+	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:65)
+	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
+Caused by: org.gradle.process.ProcessExecutionException: Process 'command '/usr/lib/jvm/temurin-25-jdk-amd64/bin/java'' finished with non-zero exit value 1
+	at org.gradle.process.internal.DefaultExecHandle$ExecResultImpl.assertNormalExitValue(DefaultExecHandle.java:485)
+	at org.gradle.process.internal.DefaultJavaExecAction.execute(DefaultJavaExecAction.java:59)
+	at org.gradle.api.tasks.JavaExec.exec(JavaExec.java:182)
+	at net.fabricmc.loom.task.AbstractRunTask.execInternal(AbstractRunTask.java:236)
+	at net.fabricmc.loom.task.AbstractRunTask.exec(AbstractRunTask.java:227)
+	at org.gradle.internal.reflect.JavaMethod.invoke(JavaMethod.java:125)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.doExecute(StandardTaskAction.java:58)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:51)
+	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:29)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:274)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:30)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:27)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:48)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeAction(TaskExecution.java:259)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeActions(TaskExecution.java:242)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.executeWithPreviousOutputFiles(TaskExecution.java:225)
+	at org.gradle.api.internal.tasks.execution.TaskExecution.execute(TaskExecution.java:191)
+	at org.gradle.internal.execution.steps.ExecuteStep.executeInternal(ExecuteStep.java:167)
+	at org.gradle.internal.execution.steps.ExecuteStep.access$000(ExecuteStep.java:47)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:137)
+	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:134)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.internal.execution.steps.ExecuteStep.execute(ExecuteStep.java:134)
+	at org.gradle.internal.execution.steps.ExecuteStep$Mutable.execute(ExecuteStep.java:80)
+	at org.gradle.internal.execution.steps.CancelExecutionStep.execute(CancelExecutionStep.java:42)
+	at org.gradle.internal.execution.steps.TimeoutStep.executeWithoutTimeout(TimeoutStep.java:75)
+	at org.gradle.internal.execution.steps.TimeoutStep.execute(TimeoutStep.java:55)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:51)
+	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:29)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:67)
+	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.executeMutable(RemovePreviousOutputsStep.java:39)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:42)
+	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:24)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:69)
+	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:46)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:39)
+	at org.gradle.internal.execution.steps.ResolveInputChangesStep.executeMutable(ResolveInputChangesStep.java:28)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithoutCache(BuildCacheStep.java:189)
+	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$execute$1(BuildCacheStep.java:76)
+	at org.gradle.internal.Either$Right.fold(Either.java:176)
+	at org.gradle.internal.execution.caching.CachingState.fold(CachingState.java:62)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:74)
+	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:49)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:46)
+	at org.gradle.internal.execution.steps.StoreExecutionStateStep.executeMutable(StoreExecutionStateStep.java:35)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.executeBecause(SkipUpToDateStep.java:75)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.lambda$execute$2(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:53)
+	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:35)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:37)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:27)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:70)
+	at org.gradle.internal.execution.steps.ResolveMutableCachingStateStep.executeDelegate(ResolveMutableCachingStateStep.java:32)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:69)
+	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:37)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:63)
+	at org.gradle.internal.execution.steps.ResolveChangesStep.executeMutable(ResolveChangesStep.java:34)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:78)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.executeDelegate(ValidateStep.java:64)
+	at org.gradle.internal.execution.steps.ValidateStep.execute(ValidateStep.java:104)
+	at org.gradle.internal.execution.steps.ValidateStep$Mutable.execute(ValidateStep.java:64)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.executeMutable(CaptureMutableStateBeforeExecutionStep.java:86)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:65)
+	at org.gradle.internal.execution.steps.CaptureMutableStateBeforeExecutionStep.execute(CaptureMutableStateBeforeExecutionStep.java:45)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeWithNonEmptySources(SkipEmptyMutableWorkStep.java:210)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:85)
+	at org.gradle.internal.execution.steps.SkipEmptyMutableWorkStep.executeMutable(SkipEmptyMutableWorkStep.java:53)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsStartedStep.execute(MarkSnapshottingInputsStartedStep.java:38)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:36)
+	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.executeMutable(LoadPreviousExecutionStateStep.java:23)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:77)
+	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.executeMutable(HandleStaleOutputsStep.java:43)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.lambda$executeMutable$0(AssignMutableWorkspaceStep.java:34)
+	at org.gradle.api.internal.tasks.execution.TaskExecution$4.withWorkspace(TaskExecution.java:320)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:30)
+	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.executeMutable(AssignMutableWorkspaceStep.java:21)
+	at org.gradle.internal.execution.steps.MutableStep.execute(MutableStep.java:26)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:40)
+	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:23)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.lambda$execute$2(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:67)
+	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:39)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:46)
+	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:34)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:56)
+	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:38)
+	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
+	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.doExecute(DefaultTaskNodeExecutor.java:364)
+	... 25 more
+
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.4/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 34s
+13 actionable tasks: 13 executed
