@@ -90,7 +90,7 @@ public final class BotManager {
     public String describeDirect(ServerPlayer bot) {
         Attached a = bots.get("direct:" + bot.getUUID());
         return a == null ? "not attached" : "doing " + a.controller.activeTechnique() + " hits=" + a.hits + " swings=" + a.swings
-                + " connects=" + a.connects + " aim=" + String.format("%.2f", a.brain.proficiency().effective(dev.combatai.core.Skill.AIM_TRACKING)) + " jumpResets=" + a.hitReactions + " last=[" + a.controller.lastFinished() + "] techTicks=" + a.techTicks;
+                + " connects=" + a.connects + " aim=" + String.format("%.2f", a.brain.proficiency().effective(dev.combatai.core.Skill.AIM_TRACKING)) + " jumpResets=" + a.hitReactions + " last=[" + a.controller.lastFinished() + "] techTicks=" + a.techTicks + " dbg=" + a.lastDebug;
     }
 
     public List<String> describe() {
@@ -136,6 +136,7 @@ public final class BotManager {
                     bot.getAttackStrengthScale(0.5F), bot.gameMode.getGameModeForPlayer(), obs.currentSlot(), ctx.in(dev.combatai.core.Env.ON_GROUND), ctx.in(dev.combatai.core.Env.AIRBORNE), ctx.distance, ctx.fallDistance,
                     obs.attackReady(), ctx.weapon, ctx.available, ctx.equipment, a.controller.skippedNoExecutor(),
                     frame.selectSlot(), frame.attack(), frame.look());
+            a.lastDebug += String.format(" use=%s jump=%s heightAG=%.1f fallSpd=%.2f glide=%s tgtHp=%.1f tgtBlock=%s", frame.use(), frame.jump(), ctx.heightAboveGround, ctx.fallSpeed, ctx.in(dev.combatai.core.Env.GLIDING), target.getHealth(), ctx.opponentShielding);
 
             a.hpBefore = target.getHealth() + target.getAbsorptionAmount();
             a.wasBlocking = target.isBlocking();
