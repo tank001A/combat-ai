@@ -242,11 +242,12 @@ public final class Executors {
                 if (!ctx.in(Env.GLIDING)) return abort("not gliding");
                 if (ctx.distance > UNEQUIP_DISTANCE) return ControlFrame.builder().look(aim).forward().build();
                 s = S.ARMED;
-                return ControlFrame.builder().look(aim).chest(ChestAction.EQUIP_CHESTPLATE).select(mace).build();
+                return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).chest(ChestAction.EQUIP_CHESTPLATE).select(mace).build();
             }
-            if (ctx.distance > REACH) return ControlFrame.builder().look(aim).select(mace).build();
+            // Final approach: the required pitch changes fast and aim turns at a limited speed, so aim at the bigger body target.
+            if (ctx.distance > REACH) return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).select(mace).build();
             s = S.SWUNG;
-            return ControlFrame.builder().look(aim).select(mace).attack().build();
+            return ControlFrame.builder().look(LookTarget.OPPONENT_BODY).select(mace).attack().build();
         }
     }
 
