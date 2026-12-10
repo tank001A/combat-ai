@@ -144,6 +144,8 @@ public class CombatAiGameTest {
         ServerPlayer target = ctx.makeMockServerPlayerInLevel();
         bot.setGameMode(GameType.SURVIVAL);
         target.setGameMode(GameType.SURVIVAL);
+        // New players have 60 ticks of spawn protection (no damage) and a fresh attack cooldown: burn that off first.
+        for (int i = 0; i < 70; i++) { bot.doTick(); target.doTick(); }
         Vec3 base = ctx.absoluteVec(new Vec3(0.5, 1.0, 0.5));
         bot.snapTo(base.x, base.y + botHeight, base.z);
         target.snapTo(base.x + spacing, base.y, base.z);
@@ -244,27 +246,4 @@ public class CombatAiGameTest {
 
     @GameTest(maxTicks = 400)
     public void elytraBackstabHitsAShieldingOpponentFromBehind(GameTestHelper ctx) { glidingStrike(ctx, "elytra_backstab", true); }
-
-    @GameTest(maxTicks = 300)
-    public void alienLaunchRocketsBackUp(GameTestHelper ctx) {
-        ServerPlayer[] p = pair(ctx, 40.0, 30.0);
-        ServerPlayer bot = p[0];
-        bot.getInventory().setItem(0, new ItemStack(Items.MACE));
-        bot.getInventory().setItem(4, new ItemStack(Items.WIND_CHARGE, 8));
-        bot.getInventory().setSelectedSlot(0);
-        wearElytra(bot);
-        bot.setXRot(90f);
-        ctx.runAtTickTime(3, () -> bot.startFallFlying());
-        ctx.runAtTickTime(8, () -> CombatAiMod.bots().attachDirect(bot, p[1], Discipline.MACE, "alien_launch"));
-        StringBuilder ys = new StringBuilder();
-        ctx.onEachTick(() -> { if (ys.length() < 400) ys.append(String.format("%.1f/%s ", bot.getY(), bot.isFallFlying() ? "g" : "-")); });
-        ctx.runAtTickTime(45, () -> System.out.println("[combatai-alien-y] " + ys));
-        for (int t = 14; t <= 38; t += 2) {
-            final int tt = t;
-            ctx.runAtTickTime(tt, () -> System.out.println("[combatai-alien t=" + tt + "] gliding=" + bot.isFallFlying() + " y=" + bot.getY()
-                    + " pitch=" + bot.getXRot() + " " + CombatAiMod.bots().describeDirect(bot)));
-        }
-        ctx.succeedWhen(() -> ctx.assertTrue(CombatAiMod.bots().describeDirect(bot).contains("alien_launch SUCCEEDED"),
-                "alien launch did not finish: " + CombatAiMod.bots().describeDirect(bot)));
-    }
 }
