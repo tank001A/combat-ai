@@ -255,6 +255,9 @@ public class CombatAiGameTest {
         bot.setXRot(90f);
         ctx.runAtTickTime(3, () -> bot.startFallFlying());
         ctx.runAtTickTime(8, () -> CombatAiMod.bots().attachDirect(bot, p[1], Discipline.MACE, "alien_launch"));
+        StringBuilder ys = new StringBuilder();
+        ctx.onEachTick(() -> { if (ys.length() < 400) ys.append(String.format("%.1f/%s ", bot.getY(), bot.isFallFlying() ? "g" : "-")); });
+        ctx.runAtTickTime(45, () -> System.out.println("[combatai-alien-y] " + ys));
         for (int t : new int[]{20, 35, 50, 70}) {
             ctx.runAtTickTime(t, () -> System.out.println("[combatai-alien t=" + t + "] gliding=" + bot.isFallFlying() + " y=" + bot.getY()
                     + " pitch=" + bot.getXRot() + " " + CombatAiMod.bots().describeDirect(bot)));

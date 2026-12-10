@@ -83,8 +83,8 @@ public final class FrameApplier {
                     case OPPONENT_HEAD -> y = target.getEyeY();
                     case OPPONENT_BACK_OF_FEET -> {
                         Vec3 facing = target.getLookAngle();
-                        x -= facing.x * 0.4;
-                        z -= facing.z * 0.4;
+                        x -= facing.x * 0.2; // inside the hitbox (0.3 half-width): 0.4 sat on the edge and aim error made it miss
+                        z -= facing.z * 0.2;
                         y = target.getY() + 0.1;
                     }
                     default -> y = target.getY() + target.getBbHeight() * 0.5;

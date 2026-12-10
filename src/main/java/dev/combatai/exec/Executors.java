@@ -289,7 +289,9 @@ public final class Executors {
                     if (!ctx.in(Env.GLIDING)) return abort("not gliding");
                     if (!hb.has(SlotRole.WIND_CHARGE) || !ctx.has(Item.WIND_CHARGE)) return abort("no wind charge");
                     ControlFrame.Builder b = ControlFrame.builder().look(LookTarget.STRAIGHT_DOWN).select(hb.slot(SlotRole.WIND_CHARGE));
-                    if (ctx.heightAboveGround > FIRE_HEIGHT || obs.pitch() < 70.0) return b.build();
+                    // A diving bot falls ~3 blocks/tick and the charge must explode while it is still close: fire earlier when faster.
+                    double fireAt = Math.max(FIRE_HEIGHT, 2.7 * ctx.fallSpeed);
+                    if (ctx.heightAboveGround > fireAt || obs.pitch() < 70.0) return b.build();
                     s = S.BOOST;
                     return b.use().build();
                 }
