@@ -199,9 +199,14 @@ public class CombatAiGameTest {
         ctx.succeedWhen(() -> ctx.assertTrue(bot.isFallFlying(), "bot never started gliding: " + CombatAiMod.bots().describeDirect(bot)));
     }
 
+    // New players take no damage for their first 60 ticks (spawn protection), and the harness ticks them on top of the
+    // level's own ticking, so strike scenarios only begin after tick 60: the bot hovers (no gravity) until then.
+    private static final int SPAWN_PROTECTION_OVER = 62;
+
     private void glidingStrike(GameTestHelper ctx, String technique, boolean targetShielding) {
         ServerPlayer[] p = pair(ctx, 30.0, 60.0);
         ServerPlayer bot = p[0], target = p[1];
+        bot.setNoGravity(true);
         bot.getInventory().setItem(0, new ItemStack(Items.NETHERITE_SWORD));
         bot.getInventory().setItem(1, new ItemStack(Items.MACE));
         bot.getInventory().setSelectedSlot(1);
@@ -212,23 +217,55 @@ public class CombatAiGameTest {
             target.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
             target.setYRot(-90f);   // faces +X, AWAY from the incoming bot: the bot comes from behind
             target.setYHeadRot(-90f);
-            ctx.onEachTick(() -> target.startUsingItem(InteractionHand.OFF_HAND));
+            ctx.runAtTickTime(50, () -> target.startUsingItem(InteractionHand.OFF_HAND));
         }
         final float start = target.getHealth();
-        ctx.runAtTickTime(3, () -> bot.startFallFlying());
-        ctx.runAtTickTime(14, () -> { CombatAiMod.bots().attachDirect(bot, target, Discipline.MACE, technique); CombatAiMod.bots().trainAim(bot, 150); });
-        for (int t = 50; t <= 92; t += 2) {
-            final int tt = t;
-            ctx.runAtTickTime(tt, () -> System.out.println("[combatai-" + technique + " t=" + tt + "] gliding=" + bot.isFallFlying()
-                    + " pos=(" + (int) bot.getX() + "," + (int) bot.getY() + "," + (int) bot.getZ() + ") targetHp=" + target.getHealth()
-                    + " blocking=" + target.isBlocking() + " " + CombatAiMod.bots().describeDirect(bot)));
-        }
+        ctx.runAtTickTime(SPAWN_PROTECTION_OVER, () -> { bot.setNoGravity(false); bot.startFallFlying(); });
+        ctx.runAtTickTime(SPAWN_PROTECTION_OVER + 4, () -> { CombatAiMod.bots().attachDirect(bot, target, Discipline.MACE, technique); CombatAiMod.bots().trainAim(bot, 150); });
         ctx.succeedWhen(() -> ctx.assertTrue(target.getHealth() < start - 3.0f, technique + " never landed: " + CombatAiMod.bots().describeDirect(bot)));
     }
 
-    @GameTest(maxTicks = 400)
+    @GameTest(maxTicks = 450)
     public void elytraDiveBombHitsAnOpenOpponent(GameTestHelper ctx) { glidingStrike(ctx, "elytra_dive_bomb", false); }
 
+    @GameTest(maxTicks = 450)
+    public void elytraBackstabHitsAShieldingOpponentFromBehind(GameTestHelper ctx) { glidingStrike(ctx, "elytra_backstab", true); }
+
+    @GameTest(maxTicks = 400)
+    public void densitySwapSmashHitsFromAHeight(GameTestHelper ctx) {
+        ServerPlayer[] p = pair(ctx, 0.6, 14.0);
+        ServerPlayer bot = p[0], target = p[1];
+        bot.setNoGravity(true);
+        bot.getInventory().setItem(0, new ItemStack(Items.NETHERITE_SWORD));
+        bot.getInventory().setItem(1, new ItemStack(Items.MACE));
+        bot.getInventory().setSelectedSlot(0);
+        bot.setXRot(90f);
+        final float start = target.getHealth();
+        ctx.runAtTickTime(SPAWN_PROTECTION_OVER, () -> {
+            bot.setNoGravity(false);
+            CombatAiMod.bots().attachDirect(bot, target, Discipline.MACE, "density_swap_smash");
+            CombatAiMod.bots().trainAim(bot, 150);
+        });
+        ctx.succeedWhen(() -> ctx.assertTrue(target.getHealth() < start - 3.0f,
+                "the swap smash never landed: " + CombatAiMod.bots().describeDirect(bot)));
+    }
+
+    /** The shield puzzle: with spawn protection over, does a full-charge axe hit disable a shield that faces the bot? */
+    @GameTest(maxTicks = 300)
+    public void axeBreaksAShieldFacingTheBot(GameTestHelper ctx) {
+        ServerPlayer[] p = pair(ctx, 3.0, 0.0);
+        ServerPlayer bot = p[0], target = p[1];
+        bot.getInventory().setItem(0, new ItemStack(Items.NETHERITE_SWORD));
+        bot.getInventory().setItem(3, new ItemStack(Items.NETHERITE_AXE));
+        bot.getInventory().setSelectedSlot(0);
+        target.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        target.setYRot(90f);       // faces -X, toward the bot: the shield blocks the axe
+        target.setYHeadRot(90f);
+        ctx.runAtTickTime(SPAWN_PROTECTION_OVER, () -> target.startUsingItem(InteractionHand.OFF_HAND)); // raised once: a re-raise would hide the disable
+        ctx.runAtTickTime(SPAWN_PROTECTION_OVER + 8, () -> { CombatAiMod.bots().attachDirect(bot, target, Discipline.NETHERITE_POT, "axe_shield_break"); CombatAiMod.bots().trainAim(bot, 150); });
+        ctx.succeedWhen(() -> ctx.assertTrue(CombatAiMod.bots().describeDirect(bot).contains("axe_shield_break SUCCEEDED"),
+                "shield was not disabled: " + CombatAiMod.bots().describeDirect(bot)));
+    }
 
     @GameTest(maxTicks = 300)
     public void spearJabsFromBeyondNormalReach(GameTestHelper ctx) {
