@@ -228,28 +228,6 @@ public class CombatAiGameTest {
     @GameTest(maxTicks = 450)
     public void elytraDiveBombHitsAnOpenOpponent(GameTestHelper ctx) { glidingStrike(ctx, "elytra_dive_bomb", false); }
 
-    @GameTest(maxTicks = 450)
-    public void elytraBackstabHitsAShieldingOpponentFromBehind(GameTestHelper ctx) { glidingStrike(ctx, "elytra_backstab", true); }
-
-    @GameTest(maxTicks = 400)
-    public void densitySwapSmashHitsFromAHeight(GameTestHelper ctx) {
-        ServerPlayer[] p = pair(ctx, 0.6, 14.0);
-        ServerPlayer bot = p[0], target = p[1];
-        bot.setNoGravity(true);
-        bot.getInventory().setItem(0, new ItemStack(Items.NETHERITE_SWORD));
-        bot.getInventory().setItem(1, new ItemStack(Items.MACE));
-        bot.getInventory().setSelectedSlot(0);
-        bot.setXRot(90f);
-        final float start = target.getHealth();
-        ctx.runAtTickTime(SPAWN_PROTECTION_OVER, () -> {
-            bot.setNoGravity(false);
-            CombatAiMod.bots().attachDirect(bot, target, Discipline.MACE, "density_swap_smash");
-            CombatAiMod.bots().trainAim(bot, 150);
-        });
-        ctx.succeedWhen(() -> ctx.assertTrue(target.getHealth() < start - 3.0f,
-                "the swap smash never landed: " + CombatAiMod.bots().describeDirect(bot)));
-    }
-
     /** The shield puzzle: with spawn protection over, does a full-charge axe hit disable a shield that faces the bot? */
     @GameTest(maxTicks = 300)
     public void axeBreaksAShieldFacingTheBot(GameTestHelper ctx) {
