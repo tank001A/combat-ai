@@ -242,6 +242,13 @@ public class CombatAiGameTest {
         target.setYHeadRot(90f);
         // Raise the shield ONCE: re-raising it every tick would hide the axe disable from the bot.
         ctx.runAtTickTime(1, () -> target.startUsingItem(InteractionHand.OFF_HAND));
+        for (int t = 14; t <= 40; t += 2) {
+            final int tt = t;
+            ctx.runAtTickTime(tt, () -> System.out.println("[combatai-axe t=" + tt + "] main=" + bot.getMainHandItem().getItem() + " slot=" + bot.getInventory().getSelectedSlot()
+                    + " scale=" + bot.getAttackStrengthScale(0.5F) + " tgtHp=" + target.getHealth() + " tgtBlocking=" + target.isBlocking()
+                    + " tgtUsing=" + target.isUsingItem() + " yaw=" + target.getYRot() + "/" + target.getYHeadRot() + " botYaw=" + bot.getYRot()
+                    + " dist=" + bot.distanceTo(target)));
+        }
         ctx.runAtTickTime(12, () -> { CombatAiMod.bots().attachDirect(bot, target, Discipline.NETHERITE_POT, "axe_shield_break"); CombatAiMod.bots().trainAim(bot, 150); });
         ctx.succeedWhen(() -> ctx.assertTrue(CombatAiMod.bots().describeDirect(bot).contains("axe_shield_break SUCCEEDED"),
                 "shield was not disabled: " + CombatAiMod.bots().describeDirect(bot)));
